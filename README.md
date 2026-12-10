@@ -8,6 +8,7 @@ Right now it's a hello-world app: sign in with Google and it greets you by name,
 
 1. On the phone, open **[Download androidvibe.apk](https://github.com/dkoller/AndroidVibe/releases/download/latest/androidvibe.apk)**.
 2. Open the downloaded file. The first time, Android asks to allow installs from your browser: allow it.
+   If Google Play Protect says the app is blocked or unknown, tap **More details → Install anyway**.
 3. Updates: download and open the file again; it installs over the old version.
 
 Every push to `main` builds a new APK on GitHub and replaces the file behind that link.

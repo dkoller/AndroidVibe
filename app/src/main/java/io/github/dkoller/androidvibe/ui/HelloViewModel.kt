@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.dkoller.androidvibe.auth.AuthClient
 import io.github.dkoller.androidvibe.auth.AuthResult
 import io.github.dkoller.androidvibe.auth.UserProfile
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,7 @@ class HelloViewModel(private val auth: AuthClient) : ViewModel() {
     private val _state = MutableStateFlow<HelloState>(HelloState.Loading)
     val state: StateFlow<HelloState> = _state.asStateFlow()
     private var started = false
+    private var signInJob: Job? = null
 
     fun start() {
         if (started) return
@@ -28,10 +30,12 @@ class HelloViewModel(private val auth: AuthClient) : ViewModel() {
     }
 
     fun onSignInClicked() {
-        viewModelScope.launch { _state.value = toState(auth.signIn(), silent = false) }
+        if (signInJob?.isActive == true) return // sheet already open: ignore extra taps
+        signInJob = viewModelScope.launch { _state.value = toState(auth.signIn(), silent = false) }
     }
 
     fun onSignOutClicked() {
+        signInJob?.cancel() // a late sign-in result must not undo the sign-out
         viewModelScope.launch {
             auth.signOut()
             _state.value = HelloState.SignedOut(null)

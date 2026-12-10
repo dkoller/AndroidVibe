@@ -3,6 +3,7 @@ package io.github.dkoller.androidvibe.ui
 import io.github.dkoller.androidvibe.auth.AuthClient
 import io.github.dkoller.androidvibe.auth.AuthResult
 import io.github.dkoller.androidvibe.auth.UserProfile
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -19,13 +20,18 @@ import org.junit.Test
 private class FakeAuthClient(
     silent: List<AuthResult> = emptyList(),
     interactive: List<AuthResult> = emptyList(),
+    /** When set, signIn() waits for it, like a sign-in sheet that is still open. */
+    val signInGate: CompletableDeferred<Unit>? = null,
 ) : AuthClient {
     val silentQueue = ArrayDeque(silent)
     val interactiveQueue = ArrayDeque(interactive)
     var signOutCalls = 0
 
     override suspend fun signInSilently() = silentQueue.removeFirst()
-    override suspend fun signIn() = interactiveQueue.removeFirst()
+    override suspend fun signIn(): AuthResult {
+        signInGate?.await()
+        return interactiveQueue.removeFirst()
+    }
     override suspend fun signOut() { signOutCalls++ }
 }
 
@@ -118,5 +124,34 @@ class HelloViewModelTest {
         vm.start(); vm.start(); advanceUntilIdle()
         assertTrue(client.silentQueue.isEmpty())
         assertEquals(HelloState.SignedIn(ada), vm.state.value)
+    }
+
+    @Test
+    fun `double tap on sign in starts only one sign-in`() = runTest(dispatcher) {
+        val client = FakeAuthClient(
+            silent = listOf(AuthResult.NoAccount),
+            interactive = listOf(AuthResult.Success(ada), AuthResult.Cancelled),
+        )
+        val vm = HelloViewModel(client)
+        vm.start(); advanceUntilIdle()
+        vm.onSignInClicked(); vm.onSignInClicked(); advanceUntilIdle()
+        assertEquals(HelloState.SignedIn(ada), vm.state.value)
+        assertEquals(1, client.interactiveQueue.size)
+    }
+
+    @Test
+    fun `sign out while sign-in is open stays signed out`() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val client = FakeAuthClient(
+            silent = listOf(AuthResult.NoAccount),
+            interactive = listOf(AuthResult.Success(ada)),
+            signInGate = gate,
+        )
+        val vm = HelloViewModel(client)
+        vm.start(); advanceUntilIdle()
+        vm.onSignInClicked(); advanceUntilIdle()
+        vm.onSignOutClicked(); advanceUntilIdle()
+        gate.complete(Unit); advanceUntilIdle()
+        assertEquals(HelloState.SignedOut(null), vm.state.value)
     }
 }

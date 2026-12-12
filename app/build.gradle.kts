@@ -10,7 +10,7 @@ val webClientId = (project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?).orEm
 
 android {
     namespace = "io.github.dkoller.androidvibe"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "io.github.dkoller.androidvibe"

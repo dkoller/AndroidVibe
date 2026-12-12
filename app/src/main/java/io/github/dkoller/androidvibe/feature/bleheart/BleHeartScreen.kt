@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleStartEffect
 import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.RequirePermissions
 import io.github.dkoller.androidvibe.lab.ScreenColumn
@@ -82,13 +83,26 @@ private fun BleHeartContent() {
         }
         onDispose { if (scanner != null) runCatching { scanner.stopScan(scanCallback) } }
     }
-    DisposableEffect(Unit) { onDispose { gatt?.close() } }
+    // Leaving the screen or the app ends the scan and frees the sensor for other apps (watch, Strava…).
+    LifecycleStartEffect(Unit) {
+        onStopOrDispose {
+            scanning = false
+            gatt?.close()
+            gatt = null
+            bpm = null
+        }
+    }
 
     val gattCallback = remember {
         object : BluetoothGattCallback() {
             override fun onConnectionStateChange(g: BluetoothGatt, s: Int, newState: Int) {
                 if (newState == BluetoothProfile.STATE_CONNECTED) { status = "Connected, looking for heart rate…"; g.discoverServices() }
-                else if (newState == BluetoothProfile.STATE_DISCONNECTED) { status = "Disconnected"; bpm = null }
+                else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                    status = if (s == BluetoothGatt.GATT_SUCCESS) "Disconnected" else "Connection failed ($s), try again"
+                    bpm = null
+                    g.close()
+                    if (gatt == g) gatt = null
+                }
             }
             override fun onServicesDiscovered(g: BluetoothGatt, s: Int) {
                 val ch = g.getService(HEART_RATE_SERVICE)?.getCharacteristic(HEART_RATE_MEASUREMENT)

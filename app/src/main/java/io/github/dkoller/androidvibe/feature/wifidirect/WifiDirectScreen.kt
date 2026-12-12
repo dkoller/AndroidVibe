@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +74,8 @@ private fun WifiDirectContent() {
     var messages by remember { mutableStateOf(emptyList<String>()) }
     val scope = rememberCoroutineScope()
     var socketJob by remember { mutableStateOf<Job?>(null) }
+    val openSockets = remember { mutableListOf<java.io.Closeable>() }
+    var formedGroup by remember { mutableStateOf(false) }
     val mine = "Hello from ${Build.MANUFACTURER} ${Build.MODEL} 👋"
 
     if (manager == null || channel == null) {
@@ -80,7 +83,7 @@ private fun WifiDirectContent() {
         return
     }
 
-    DisposableEffect(manager) {
+    LifecycleStartEffect(manager) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
                 when (intent.action) {
@@ -88,13 +91,18 @@ private fun WifiDirectContent() {
                         manager.requestPeers(channel) { list -> peers = list.deviceList.toList() }
                     WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION -> manager.requestConnectionInfo(channel) { info ->
                         if (info == null || !info.groupFormed || socketJob?.isActive == true) return@requestConnectionInfo
+                        formedGroup = true
                         status = if (info.isGroupOwner) "Connected (this phone hosts)" else "Connected"
                         socketJob = scope.launch(Dispatchers.IO) {
                             val reply = runCatching {
                                 if (info.isGroupOwner) {
-                                    ServerSocket(PORT).use { server -> server.soTimeout = 30_000; exchange(server.accept(), mine) }
+                                    // Listen only on the Wi-Fi Direct link, not on home/café Wi-Fi.
+                                    ServerSocket(PORT, 1, info.groupOwnerAddress).also { synchronized(openSockets) { openSockets += it } }.use { server ->
+                                        server.soTimeout = 30_000
+                                        exchange(server.accept(), mine)
+                                    }
                                 } else {
-                                    val socket = Socket()
+                                    val socket = Socket().also { synchronized(openSockets) { openSockets += it } }
                                     socket.connect(InetSocketAddress(info.groupOwnerAddress, PORT), 15_000)
                                     exchange(socket, mine)
                                 }
@@ -110,13 +118,20 @@ private fun WifiDirectContent() {
             addAction(WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION)
         }
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-        onDispose {
+        // Leaving the screen or the app: close sockets, stop searching, and end only a group this screen made.
+        onStopOrDispose {
             context.unregisterReceiver(receiver)
             socketJob?.cancel()
+            synchronized(openSockets) { openSockets.forEach { runCatching { it.close() } }; openSockets.clear() }
             manager.stopPeerDiscovery(channel, null)
-            manager.removeGroup(channel, null)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) channel.close()
+            if (formedGroup) manager.removeGroup(channel, null)
+            formedGroup = false
+            peers = emptyList()
         }
+    }
+
+    DisposableEffect(channel) {
+        onDispose { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) channel.close() }
     }
 
     val listener = { done: String ->

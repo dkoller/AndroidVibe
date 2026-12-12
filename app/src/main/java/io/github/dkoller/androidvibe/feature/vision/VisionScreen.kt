@@ -20,7 +20,7 @@ import io.github.dkoller.androidvibe.lab.SectionTitle
 import io.github.dkoller.androidvibe.lab.ValueRow
 
 @Composable
-fun VisionScreen() = WithCamera("Face and object detection needs the camera. Everything runs on the phone.") {
+fun VisionScreen() = WithCamera("Face and object detection needs the camera. Detection runs on the phone; images aren't sent anywhere.") {
     val faces = remember {
         FaceDetection.getClient(
             FaceDetectorOptions.Builder()
@@ -59,6 +59,7 @@ fun VisionScreen() = WithCamera("Face and object detection needs the camera. Eve
             }
         }
         Note("Point at people (or yourself in a mirror) and everyday things.")
+        Note("Images stay on the phone. Google's ML Kit library may send anonymous usage statistics (no images).")
         SectionTitle("Faces")
         ValueRow("Count", faceLines.size.toString())
         faceLines.forEach { Text(it) }

@@ -76,6 +76,6 @@ fun TranslateScreen() {
         detected?.let { ValueRow("Detected", it) }
         status?.let { Note(it) }
         if (output.isNotEmpty()) Text(output, style = MaterialTheme.typography.headlineSmall)
-        Note("Translation runs on the phone. Only the language packs are downloaded from Google once; your text never leaves the phone.")
+        Note("Translation runs on the phone; your text isn't sent anywhere. Language packs (~30 MB each) are downloaded from Google once. Google's ML Kit library may send anonymous usage statistics (no text).")
     }
 }

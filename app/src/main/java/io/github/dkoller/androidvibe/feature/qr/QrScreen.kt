@@ -43,7 +43,7 @@ fun QrScreen() = WithCamera("Scanning codes needs the camera.") {
                 }
                 .addOnCompleteListener { done() }
         }
-        Note("Point at a QR code or barcode (a Swiss QR bill works too). Links are only shown, never opened.")
+        Note("Point at a QR code or barcode (a Swiss QR bill works too). Links are only shown, never opened. Google's ML Kit library may send anonymous usage statistics.")
         SectionTitle("Found")
         if (found.isEmpty()) Note("Nothing yet.")
         found.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }

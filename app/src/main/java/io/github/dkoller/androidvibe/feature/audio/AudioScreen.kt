@@ -14,13 +14,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.RequirePermissions
 import io.github.dkoller.androidvibe.lab.ScreenColumn
@@ -71,14 +71,11 @@ private fun AudioContent() {
         audio.mode = AudioManager.MODE_NORMAL
         audio.isSpeakerphoneOn = false
     }
-    DisposableEffect(Unit) { onDispose { stopAll() } }
+    // Stop recording/playback and restore normal audio when leaving the screen or the app.
+    LifecycleStartEffect(Unit) { onStopOrDispose { stopAll() } }
 
     fun play(earpiece: Boolean) {
         stopAll()
-        if (earpiece) {
-            audio.mode = AudioManager.MODE_IN_COMMUNICATION
-            audio.isSpeakerphoneOn = false
-        }
         val usage = if (earpiece) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_MEDIA
         player = runCatching {
             MediaPlayer().apply {
@@ -86,9 +83,13 @@ private fun AudioContent() {
                 setDataSource(file.absolutePath)
                 setOnCompletionListener { stopAll() }
                 prepare()
+                if (earpiece) { // switch to call mode only once the memo is known to be playable
+                    audio.mode = AudioManager.MODE_IN_COMMUNICATION
+                    audio.isSpeakerphoneOn = false
+                }
                 start()
             }
-        }.onFailure { message = "Can't play: ${it.message}" }.getOrNull()
+        }.onFailure { stopAll(); message = "Can't play: ${it.message}" }.getOrNull()
     }
 
     ScreenColumn {

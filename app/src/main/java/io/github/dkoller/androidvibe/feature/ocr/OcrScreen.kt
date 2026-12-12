@@ -32,7 +32,7 @@ fun OcrScreen() = WithCamera("Reading text needs the camera.") {
                 .addOnSuccessListener { live = it.text }
                 .addOnCompleteListener { done() }
         }
-        Note("Point at printed text: a sign, a menu, a page. Works offline.")
+        Note("Point at printed text: a sign, a menu, a page. Works offline; images stay on the phone. Google's ML Kit library may send anonymous usage statistics.")
         OutlinedButton(onClick = {
             frozen = if (frozen == null) live.also { LastRecognizedText.text = it } else null
         }) { Text(if (frozen == null) "Freeze text" else "Continue") }

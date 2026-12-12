@@ -37,13 +37,23 @@ fun LabApp() {
                 modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp),
             )
             LazyColumn {
-                items(features, key = { it.id }) { feature ->
+                features.groupBy { it.section }.forEach { (section, group) ->
+                item(key = "section:$section") {
+                    Text(
+                        section,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp),
+                    )
+                }
+                items(group, key = { it.id }) { feature ->
                     ListItem(
                         headlineContent = { Text(feature.title) },
                         supportingContent = { Text(feature.subtitle) },
                         modifier = Modifier.clickable { currentId = feature.id },
                     )
                     HorizontalDivider()
+                }
                 }
             }
         } else {

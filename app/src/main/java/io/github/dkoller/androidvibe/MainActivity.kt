@@ -2,6 +2,8 @@ package io.github.dkoller.androidvibe
 
 import android.app.Activity
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +16,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.dkoller.androidvibe.auth.GoogleAuthClient
+import io.github.dkoller.androidvibe.lab.InputEvents
 import io.github.dkoller.androidvibe.lab.LabApp
 import io.github.dkoller.androidvibe.ui.HelloScreen
 import io.github.dkoller.androidvibe.ui.HelloViewModel
@@ -61,4 +64,10 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        InputEvents.onKey(event) || super.dispatchKeyEvent(event)
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
+        InputEvents.onGenericMotion(event) || super.dispatchGenericMotionEvent(event)
 }

@@ -14,9 +14,36 @@ import io.github.dkoller.androidvibe.feature.speech.SpeechScreen
 import io.github.dkoller.androidvibe.feature.torch.TorchScreen
 import io.github.dkoller.androidvibe.feature.tts.TtsScreen
 import io.github.dkoller.androidvibe.feature.wifi.WifiScreen
+import io.github.dkoller.androidvibe.feature.buttons.ButtonsScreen
+import io.github.dkoller.androidvibe.feature.display.DisplayScreen
+import io.github.dkoller.androidvibe.feature.displays.ExternalDisplaysScreen
+import io.github.dkoller.androidvibe.feature.fold.FoldScreen
+import io.github.dkoller.androidvibe.feature.fpgesture.FingerprintGestureScreen
+import io.github.dkoller.androidvibe.feature.gamepad.GamepadScreen
+import io.github.dkoller.androidvibe.feature.haptics.HapticsScreen
+import io.github.dkoller.androidvibe.feature.heartrate.HeartRateScreen
+import io.github.dkoller.androidvibe.feature.infrared.InfraredScreen
+import io.github.dkoller.androidvibe.feature.magnet.MagnetScreen
+import io.github.dkoller.androidvibe.feature.motion.MotionScreen
+import io.github.dkoller.androidvibe.feature.soundid.SoundIdScreen
+import io.github.dkoller.androidvibe.feature.spectrum.SpectrumScreen
+import io.github.dkoller.androidvibe.feature.steps.StepsScreen
+import io.github.dkoller.androidvibe.feature.stylus.StylusScreen
+import io.github.dkoller.androidvibe.feature.ultrasound.UltrasoundScreen
+import io.github.dkoller.androidvibe.feature.usb.UsbScreen
+import io.github.dkoller.androidvibe.feature.uwb.UwbScreen
 import io.github.dkoller.androidvibe.info.InfoScreen
 
-class Feature(val id: String, val title: String, val subtitle: String, val content: @Composable () -> Unit)
+class Feature(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val section: String = BASICS,
+    val content: @Composable () -> Unit,
+)
+
+const val BASICS = "Basics"
+const val HARDWARE = "Hardware & sensing"
 
 val features = listOf(
     Feature("info", "Info", "Build, start time, clock, location") { InfoScreen() },
@@ -33,4 +60,22 @@ val features = listOf(
     Feature("bluetooth", "Bluetooth", "Nearby devices") { BluetoothScreen() },
     Feature("wifi", "Wi-Fi", "Network, signal, speed") { WifiScreen() },
     Feature("gps", "GPS", "Satellites, accuracy, altitude") { GpsScreen() },
+    Feature("steps", "Steps", "Step counter and detector", HARDWARE) { StepsScreen() },
+    Feature("display", "Screen", "Size, refresh rate, HDR, brightness", HARDWARE) { DisplayScreen() },
+    Feature("haptics", "Haptics", "Fine vibration effects", HARDWARE) { HapticsScreen() },
+    Feature("fpgesture", "Fingerprint gestures", "Swipe on the sensor", HARDWARE) { FingerprintGestureScreen() },
+    Feature("magnet", "Magnet / Hall", "Detect magnets and covers", HARDWARE) { MagnetScreen() },
+    Feature("heartrate", "Heart rate", "Built-in heart rate sensor", HARDWARE) { HeartRateScreen() },
+    Feature("infrared", "Infrared remote", "Control a TV", HARDWARE) { InfraredScreen() },
+    Feature("buttons", "Buttons", "Volume and headset buttons", HARDWARE) { ButtonsScreen() },
+    Feature("usb", "USB devices", "Things plugged into USB-C", HARDWARE) { UsbScreen() },
+    Feature("gamepad", "Game controller", "Sticks, triggers, buttons", HARDWARE) { GamepadScreen() },
+    Feature("stylus", "Touch & stylus", "Pressure, tilt, drawing", HARDWARE) { StylusScreen() },
+    Feature("fold", "Foldable", "Fold state and hinge angle", HARDWARE) { FoldScreen() },
+    Feature("displays", "External displays", "TV, monitor, casting", HARDWARE) { ExternalDisplaysScreen() },
+    Feature("ultrasound", "Ultrasound", "Proximity with speaker + mic", HARDWARE) { UltrasoundScreen() },
+    Feature("soundid", "Sound recognition", "What's that sound? (on-device AI)", HARDWARE) { SoundIdScreen() },
+    Feature("spectrum", "Spectrum & tuner", "Frequencies and musical notes", HARDWARE) { SpectrumScreen() },
+    Feature("motion", "Shake & fall", "Detect shakes and drops", HARDWARE) { MotionScreen() },
+    Feature("uwb", "Ultra-wideband", "Precise distance chip", HARDWARE) { UwbScreen() },
 )

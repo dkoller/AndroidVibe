@@ -49,6 +49,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    androidResources {
+        noCompress += "tflite"
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -85,6 +89,8 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.window)
+    implementation(libs.mediapipe.tasks.audio)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -44,6 +44,20 @@ import io.github.dkoller.androidvibe.feature.video.VideoScreen
 import io.github.dkoller.androidvibe.feature.vision.VisionScreen
 import io.github.dkoller.androidvibe.feature.wifidirect.WifiDirectScreen
 import io.github.dkoller.androidvibe.feature.wifiscan.WifiScanScreen
+import io.github.dkoller.androidvibe.feature.alarm.AlarmScreen
+import io.github.dkoller.androidvibe.feature.auto.AutoScreen
+import io.github.dkoller.androidvibe.feature.background.BackgroundScreen
+import io.github.dkoller.androidvibe.feature.dnd.DndScreen
+import io.github.dkoller.androidvibe.feature.health.HealthScreen
+import io.github.dkoller.androidvibe.feature.personal.PersonalScreen
+import io.github.dkoller.androidvibe.feature.pip.PipScreen
+import io.github.dkoller.androidvibe.feature.screentime.ScreenTimeScreen
+import io.github.dkoller.androidvibe.feature.share.ShareScreen
+import io.github.dkoller.androidvibe.feature.shortcuts.ShortcutsScreen
+import io.github.dkoller.androidvibe.feature.system.SystemScreen
+import io.github.dkoller.androidvibe.feature.tile.TileScreen
+import io.github.dkoller.androidvibe.feature.watch.WatchScreen
+import io.github.dkoller.androidvibe.feature.widget.WidgetScreen
 import io.github.dkoller.androidvibe.info.InfoScreen
 
 class Feature(
@@ -58,6 +72,7 @@ const val BASICS = "Basics"
 const val HARDWARE = "Hardware & sensing"
 const val MEDIA = "Camera, media & AI"
 const val CONNECT = "Connectivity"
+const val SYSTEM = "System & integrations"
 
 val features = listOf(
     Feature("info", "Info", "Build, start time, clock, location") { InfoScreen() },
@@ -104,4 +119,18 @@ val features = listOf(
     Feature("bleheart", "Bluetooth heart rate", "Connect a chest strap or band", CONNECT) { BleHeartScreen() },
     Feature("wifidirect", "Wi-Fi Direct", "Phone to phone without a router", CONNECT) { WifiDirectScreen() },
     Feature("hce", "Phone as NFC card", "Let another phone read this one", CONNECT) { CardScreen() },
+    Feature("widget", "Home-screen widget", "Battery and time on the home screen", SYSTEM) { WidgetScreen() },
+    Feature("tile", "Quick-settings tile", "Own button in the pull-down panel", SYSTEM) { TileScreen() },
+    Feature("alarm", "Alarm & timer", "Rings even when the app is closed", SYSTEM) { AlarmScreen() },
+    Feature("background", "Background work", "Jobs Android runs on its own", SYSTEM) { BackgroundScreen() },
+    Feature("personal", "Calendar & contacts", "Next appointments, contact count", SYSTEM) { PersonalScreen() },
+    Feature("share", "Share", "Share to and from other apps", SYSTEM) { ShareScreen() },
+    Feature("system", "System info", "Phone, settings, clipboard, accessibility", SYSTEM) { SystemScreen() },
+    Feature("pip", "Picture-in-picture", "Floating mini window", SYSTEM) { PipScreen() },
+    Feature("shortcuts", "App shortcuts", "Long-press menu on the icon", SYSTEM) { ShortcutsScreen() },
+    Feature("dnd", "Do not disturb", "Read and switch it", SYSTEM) { DndScreen() },
+    Feature("screentime", "Screen time", "Today's app usage", SYSTEM) { ScreenTimeScreen() },
+    Feature("health", "Health Connect", "Steps, heart rate, sleep", SYSTEM) { HealthScreen() },
+    Feature("auto", "Android Auto", "AndroidVibe in the car", SYSTEM) { AutoScreen() },
+    Feature("watch", "Watch app", "Wear OS companion", SYSTEM) { WatchScreen() },
 )

@@ -15,6 +15,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +29,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun LabApp() {
     var currentId by rememberSaveable { mutableStateOf<String?>(null) }
+    val requested by LabNavigation.requested.collectAsState()
+    LaunchedEffect(requested) { LabNavigation.take()?.let { id -> if (features.any { it.id == id }) currentId = id } }
     val current = features.firstOrNull { it.id == currentId }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {

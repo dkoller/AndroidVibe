@@ -1,6 +1,7 @@
 package io.github.dkoller.androidvibe
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -11,6 +12,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.app.PictureInPictureModeChangedInfo
+import androidx.core.util.Consumer
+import io.github.dkoller.androidvibe.feature.pip.PipClock
+import io.github.dkoller.androidvibe.feature.share.SharedInbox
+import io.github.dkoller.androidvibe.lab.LabNavigation
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.initializer
@@ -47,6 +55,9 @@ class MainActivity : FragmentActivity() {
         CurrentActivity.set(this)
         val signInEnabled = isSignInEnabled(BuildConfig.GOOGLE_WEB_CLIENT_ID)
         if (signInEnabled) viewModel.start()
+        if (savedInstanceState == null) handle(intent)
+        var inPip by mutableStateOf(false)
+        addOnPictureInPictureModeChangedListener(Consumer<PictureInPictureModeChangedInfo> { inPip = it.isInPictureInPictureMode })
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
@@ -57,12 +68,26 @@ class MainActivity : FragmentActivity() {
                             onSignIn = viewModel::onSignInClicked,
                             onSignOut = viewModel::onSignOutClicked,
                         )
+                    } else if (inPip) {
+                        PipClock()
                     } else {
                         LabApp()
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    /** Shortcuts, widget, alarm notifications and the share sheet open a lab screen. */
+    private fun handle(intent: Intent?) {
+        intent ?: return
+        if (SharedInbox.accept(intent)) LabNavigation.open("share")
+        intent.getStringExtra(LabNavigation.EXTRA_OPEN)?.let { LabNavigation.open(it) }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =

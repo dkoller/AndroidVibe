@@ -100,6 +100,10 @@ dependencies {
     implementation(libs.mlkit.`object`)
     implementation(libs.mlkit.langid)
     implementation(libs.mlkit.translate)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.health.connect)
+    implementation(libs.androidx.car.app)
+    implementation(libs.play.services.wearable)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

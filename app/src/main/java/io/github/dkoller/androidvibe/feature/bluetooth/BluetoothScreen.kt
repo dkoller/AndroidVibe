@@ -26,6 +26,7 @@ import io.github.dkoller.androidvibe.lab.RequirePermissions
 import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.SectionTitle
 import io.github.dkoller.androidvibe.lab.openSettings
+import io.github.dkoller.androidvibe.lab.rememberLive
 import kotlinx.coroutines.delay
 
 private const val SCAN_MS = 20_000L
@@ -33,8 +34,9 @@ private const val SCAN_MS = 20_000L
 private val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
     listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
 } else {
-    listOf(Manifest.permission.ACCESS_FINE_LOCATION) // older Android needs location for Bluetooth scans
+    listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) // older Android: location
 }
+private val grantedWhen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) permissions else listOf(Manifest.permission.ACCESS_FINE_LOCATION)
 
 @Composable
 fun BluetoothScreen() {
@@ -44,7 +46,9 @@ fun BluetoothScreen() {
         ScreenColumn { Note("This phone has no Bluetooth.") }
         return
     }
-    RequirePermissions(permissions, "Finding nearby devices needs the Bluetooth permission.") { BluetoothContent() }
+    RequirePermissions(permissions, "Finding nearby devices needs the Bluetooth permission.", grantedWhen = grantedWhen) {
+        BluetoothContent()
+    }
 }
 
 @SuppressLint("MissingPermission") // RequirePermissions
@@ -52,13 +56,12 @@ fun BluetoothScreen() {
 private fun BluetoothContent() {
     val context = LocalContext.current
     val adapter = remember { (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter }
-    var enabled by remember { mutableStateOf(adapter.isEnabled) }
+    val enabled = rememberLive { adapter.isEnabled }
     var scanning by remember { mutableStateOf(false) }
     var devices by remember { mutableStateOf(emptyList<NearbyDevice>()) }
     var error by remember { mutableStateOf<String?>(null) }
 
     LifecycleResumeEffect(Unit) {
-        enabled = adapter.isEnabled
         onPauseOrDispose { scanning = false } // stop scanning in the background
     }
 

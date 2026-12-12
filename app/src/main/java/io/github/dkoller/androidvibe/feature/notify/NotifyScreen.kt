@@ -31,6 +31,7 @@ import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.RequirePermissions
 import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.openSettings
+import io.github.dkoller.androidvibe.lab.rememberLive
 
 private const val CHANNEL = "lab"
 
@@ -65,7 +66,7 @@ private fun send(context: Context, number: Int) {
 private fun NotifyContent() {
     val context = LocalContext.current
     var sent by remember { mutableIntStateOf(0) }
-    val enabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+    val enabled = rememberLive { NotificationManagerCompat.from(context).areNotificationsEnabled() }
 
     ScreenColumn {
         if (!enabled) {

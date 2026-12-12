@@ -19,6 +19,7 @@ import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.ValueRow
 import io.github.dkoller.androidvibe.lab.findActivity
 import io.github.dkoller.androidvibe.lab.openSettings
+import io.github.dkoller.androidvibe.lab.rememberLive
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -43,11 +44,10 @@ private fun describe(tag: Tag): TagInfo {
 fun NfcScreen() {
     val context = LocalContext.current
     val adapter = remember { NfcAdapter.getDefaultAdapter(context) }
-    var enabled by remember { mutableStateOf(adapter?.isEnabled == true) }
+    val enabled = rememberLive { adapter?.isEnabled == true }
     var last by remember { mutableStateOf<TagInfo?>(null) }
 
-    LifecycleResumeEffect(adapter) {
-        enabled = adapter?.isEnabled == true
+    LifecycleResumeEffect(adapter, enabled) {
         val activity = context.findActivity()
         if (adapter != null && enabled) {
             val flags = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or

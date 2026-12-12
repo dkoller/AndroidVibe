@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.ValueRow
+import io.github.dkoller.androidvibe.lab.rememberLive
 import io.github.dkoller.androidvibe.lab.rememberPermissionState
 import java.net.Inet4Address
 
@@ -61,7 +62,11 @@ fun WifiScreen() {
     val context = LocalContext.current
     val connectivity = remember { context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager }
     val wifiManager = remember { context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager? }
-    val location = rememberPermissionState(listOf(Manifest.permission.ACCESS_FINE_LOCATION))
+    val location = rememberPermissionState(
+        listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+        grantedWhen = listOf(Manifest.permission.ACCESS_FINE_LOCATION),
+    )
+    val wifiOn = rememberLive { wifiManager?.isWifiEnabled == true }
     var info by remember { mutableStateOf<WifiInfo?>(null) }
     var ip by remember { mutableStateOf<String?>(null) }
     var connected by remember { mutableStateOf(false) }
@@ -70,7 +75,8 @@ fun WifiScreen() {
         val events = WifiEvents(
             onCaps = { caps ->
                 connected = true
-                info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                // WifiInfo is only a TransportInfo from Android 12.
+                info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     caps.transportInfo as? WifiInfo
                 } else {
                     @Suppress("DEPRECATION")
@@ -94,7 +100,7 @@ fun WifiScreen() {
     }
 
     ScreenColumn {
-        ValueRow("Wi-Fi", if (wifiManager?.isWifiEnabled == true) "on" else "off")
+        ValueRow("Wi-Fi", if (wifiOn) "on" else "off")
         val i = info
         if (!connected || i == null) {
             Note("Not connected to a Wi-Fi network.")

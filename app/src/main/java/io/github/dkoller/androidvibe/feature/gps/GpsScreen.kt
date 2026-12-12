@@ -8,6 +8,7 @@ import android.location.GnssStatus
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -20,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.location.LocationManagerCompat
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.RequirePermissions
@@ -28,6 +28,7 @@ import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.SectionTitle
 import io.github.dkoller.androidvibe.lab.ValueRow
 import io.github.dkoller.androidvibe.lab.openSettings
+import io.github.dkoller.androidvibe.lab.rememberLive
 import java.util.Locale
 
 private class Sats(val inView: Int, val used: Int, val byConstellation: List<String>, val bestCn0: Float)
@@ -51,7 +52,11 @@ fun GpsScreen() {
         ScreenColumn { Note("This phone has no GPS.") }
         return
     }
-    RequirePermissions(listOf(Manifest.permission.ACCESS_FINE_LOCATION), "Satellite details need precise location permission.") {
+    RequirePermissions(
+        listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+        "Satellite details need precise location permission.",
+        grantedWhen = listOf(Manifest.permission.ACCESS_FINE_LOCATION),
+    ) {
         GpsContent()
     }
 }
@@ -61,21 +66,24 @@ fun GpsScreen() {
 private fun GpsContent() {
     val context = LocalContext.current
     val manager = remember { context.getSystemService(Context.LOCATION_SERVICE) as LocationManager }
-    var enabled by remember { mutableStateOf(LocationManagerCompat.isLocationEnabled(manager)) }
+    val enabled = rememberLive { LocationManagerCompat.isLocationEnabled(manager) }
     var sats by remember { mutableStateOf<Sats?>(null) }
     var fix by remember { mutableStateOf<Location?>(null) }
     var firstFixSeconds by remember { mutableStateOf<Float?>(null) }
 
-    LifecycleResumeEffect(Unit) {
-        enabled = LocationManagerCompat.isLocationEnabled(manager)
-        onPauseOrDispose { }
-    }
     LifecycleStartEffect(enabled) {
         val gnss = object : GnssStatus.Callback() {
             override fun onSatelliteStatusChanged(status: GnssStatus) { sats = summarize(status) }
             override fun onFirstFix(ttffMillis: Int) { firstFixSeconds = ttffMillis / 1000f }
         }
-        val listener = LocationListener { fix = it }
+        // All four methods: below Android 11 the provider callbacks are abstract (a lambda would crash).
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) { fix = location }
+            @Deprecated("Deprecated in Java")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+            override fun onProviderEnabled(provider: String) = Unit
+            override fun onProviderDisabled(provider: String) = Unit
+        }
         if (enabled) {
             manager.registerGnssStatusCallback(gnss, Handler(Looper.getMainLooper()))
             manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, listener, Looper.getMainLooper())

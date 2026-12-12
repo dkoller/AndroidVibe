@@ -26,18 +26,20 @@ private fun Context.isGranted(permission: String) =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
 /**
- * Tracks [permissions] (all needed, or any one if [anyOf]). [PermissionState.ask] shows Android's dialog,
+ * Requests [permissions]; counts as granted when all of [grantedWhen] are (or any one, if [anyOf]).
+ * Android 12+ ignores a precise-location request unless approximate is requested with it, hence [grantedWhen]. [PermissionState.ask] shows Android's dialog,
  * or the app's settings page once Android no longer shows the dialog ("don't ask again").
  */
 @Composable
 fun rememberPermissionState(
     permissions: List<String>,
     anyOf: Boolean = false,
+    grantedWhen: List<String> = permissions,
     onResult: () -> Unit = {},
 ): PermissionState {
     val context = LocalContext.current
-    fun check() = if (permissions.isEmpty()) true
-    else if (anyOf) permissions.any { context.isGranted(it) } else permissions.all { context.isGranted(it) }
+    fun check() = if (grantedWhen.isEmpty()) true
+    else if (anyOf) grantedWhen.any { context.isGranted(it) } else grantedWhen.all { context.isGranted(it) }
 
     var granted by remember { mutableStateOf(check()) }
     val prefs = remember { context.getSharedPreferences("permissions", Context.MODE_PRIVATE) }
@@ -68,8 +70,14 @@ fun rememberPermissionState(
 
 /** Shows [content] once [permissions] are granted; asks when first shown; otherwise explains [why]. */
 @Composable
-fun RequirePermissions(permissions: List<String>, why: String, anyOf: Boolean = false, content: @Composable () -> Unit) {
-    val state = rememberPermissionState(permissions, anyOf)
+fun RequirePermissions(
+    permissions: List<String>,
+    why: String,
+    anyOf: Boolean = false,
+    grantedWhen: List<String> = permissions,
+    content: @Composable () -> Unit,
+) {
+    val state = rememberPermissionState(permissions, anyOf, grantedWhen)
     LaunchedEffect(Unit) { state.askOnOpen() }
     if (state.granted) {
         content()

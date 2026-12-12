@@ -66,20 +66,25 @@ private fun CameraContent() {
     DisposableEffect(front, owner) {
         val future = ProcessCameraProvider.getInstance(context)
         var provider: ProcessCameraProvider? = null
+        var disposed = false
         future.addListener({
-            provider = future.get().also { p ->
+            if (disposed) return@addListener // left the screen before the camera was ready: don't open it
+            message = try {
+                val p = future.get()
+                provider = p
                 val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
                 val selector = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
-                message = try {
-                    p.unbindAll()
-                    p.bindToLifecycle(owner, selector, preview, capture)
-                    null
-                } catch (e: Exception) {
-                    "Can't open this camera: ${e.message}"
-                }
+                p.unbindAll()
+                p.bindToLifecycle(owner, selector, preview, capture)
+                null
+            } catch (e: Exception) {
+                "Can't open this camera: ${e.message}"
             }
         }, ContextCompat.getMainExecutor(context))
-        onDispose { provider?.unbindAll() }
+        onDispose {
+            disposed = true
+            provider?.unbindAll()
+        }
     }
 
     ScreenColumn {

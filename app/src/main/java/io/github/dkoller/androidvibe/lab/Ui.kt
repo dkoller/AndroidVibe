@@ -17,6 +17,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +60,25 @@ fun SectionTitle(text: String) {
 @Composable
 fun Note(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/**
+ * Re-reads [read] every second while the screen is visible, so switches flipped in Quick Settings
+ * (which doesn't pause the app) show up.
+ */
+@Composable
+fun <T> rememberLive(read: () -> T): T {
+    val owner = LocalLifecycleOwner.current
+    val currentRead by rememberUpdatedState(read)
+    val value by produceState(read(), owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = currentRead()
+                delay(1_000)
+            }
+        }
+    }
+    return value
 }
 
 fun Context.findActivity(): Activity {

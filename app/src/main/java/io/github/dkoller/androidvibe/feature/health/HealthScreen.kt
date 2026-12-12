@@ -72,7 +72,7 @@ fun HealthScreen() {
             val zone = ZoneId.systemDefault()
             val startOfDay = LocalDate.now().atStartOfDay(zone).toInstant()
             val now = Instant.now()
-            fun steps(from: Instant) = client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(from, now)))[StepsRecord.COUNT_TOTAL]
+            suspend fun steps(from: Instant) = client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(from, now)))[StepsRecord.COUNT_TOTAL]
             val stepsToday = if (HealthPermission.getReadPermission(StepsRecord::class) in g) steps(startOfDay) else null
             val steps7 = if (HealthPermission.getReadPermission(StepsRecord::class) in g) steps(now.minus(Duration.ofDays(7))) else null
             val heart = if (HealthPermission.getReadPermission(HeartRateRecord::class) in g) {

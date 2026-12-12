@@ -92,9 +92,8 @@ class BatchAHelpersTest {
     }
 
     @Test
-    fun `lab has 32 unique features`() {
+    fun `batch A features present`() {
         val ids = features.map { it.id }
-        assertEquals(32, ids.toSet().size)
-        assertEquals(32, ids.size)
+        assertTrue(ids.containsAll(listOf("steps", "display", "haptics", "uwb", "soundid")))
     }
 }

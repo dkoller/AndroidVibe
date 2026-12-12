@@ -77,7 +77,10 @@ class LocationTracker(
         refresh()
     }
 
+    override fun onResume(owner: LifecycleOwner) = refresh() // e.g. back from the settings app
+
     override fun onStop(owner: LifecycleOwner) {
+        if (!visible) return
         visible = false
         context.unregisterReceiver(providersChanged)
         stopUpdates()

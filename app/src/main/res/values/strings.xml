@@ -2,4 +2,5 @@
     <string name="app_name">AndroidVibe</string>
     <string name="fingerprint_service_label">AndroidVibe fingerprint gestures</string>
     <string name="fingerprint_service_description">Lets the AndroidVibe lab show swipes on the fingerprint sensor. It reads nothing on screen.</string>
+    <string name="card_service_description">AndroidVibe lab test card</string>
 </resources>

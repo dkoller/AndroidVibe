@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- No event types and only our own package: the service reads nothing from other apps.
-     The fingerprint-gesture flag is switched on only while the lab screen is open (see FingerprintGestureService). -->
-<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityFeedbackType="feedbackGeneric"
-    android:canRetrieveWindowContent="false"
-    android:canRequestFingerprintGestures="true"
-    android:description="@string/fingerprint_service_description"
-    android:packageNames="io.github.dkoller.androidvibe" />

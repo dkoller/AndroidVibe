@@ -91,6 +91,13 @@ dependencies {
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.window)
     implementation(libs.mediapipe.tasks.audio)
+    implementation(libs.androidx.camera.video)
+    implementation(libs.mlkit.barcode)
+    implementation(libs.mlkit.text)
+    implementation(libs.mlkit.face)
+    implementation(libs.mlkit.`object`)
+    implementation(libs.mlkit.langid)
+    implementation(libs.mlkit.translate)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

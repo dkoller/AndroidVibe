@@ -32,6 +32,18 @@ import io.github.dkoller.androidvibe.feature.stylus.StylusScreen
 import io.github.dkoller.androidvibe.feature.ultrasound.UltrasoundScreen
 import io.github.dkoller.androidvibe.feature.usb.UsbScreen
 import io.github.dkoller.androidvibe.feature.uwb.UwbScreen
+import io.github.dkoller.androidvibe.feature.audio.AudioScreen
+import io.github.dkoller.androidvibe.feature.bleheart.BleHeartScreen
+import io.github.dkoller.androidvibe.feature.cameradetails.CameraDetailsScreen
+import io.github.dkoller.androidvibe.feature.hce.CardScreen
+import io.github.dkoller.androidvibe.feature.mobile.MobileScreen
+import io.github.dkoller.androidvibe.feature.ocr.OcrScreen
+import io.github.dkoller.androidvibe.feature.qr.QrScreen
+import io.github.dkoller.androidvibe.feature.translate.TranslateScreen
+import io.github.dkoller.androidvibe.feature.video.VideoScreen
+import io.github.dkoller.androidvibe.feature.vision.VisionScreen
+import io.github.dkoller.androidvibe.feature.wifidirect.WifiDirectScreen
+import io.github.dkoller.androidvibe.feature.wifiscan.WifiScanScreen
 import io.github.dkoller.androidvibe.info.InfoScreen
 
 class Feature(
@@ -44,6 +56,8 @@ class Feature(
 
 const val BASICS = "Basics"
 const val HARDWARE = "Hardware & sensing"
+const val MEDIA = "Camera, media & AI"
+const val CONNECT = "Connectivity"
 
 val features = listOf(
     Feature("info", "Info", "Build, start time, clock, location") { InfoScreen() },
@@ -78,4 +92,16 @@ val features = listOf(
     Feature("spectrum", "Spectrum & tuner", "Frequencies and musical notes", HARDWARE) { SpectrumScreen() },
     Feature("motion", "Shake & fall", "Detect shakes and drops", HARDWARE) { MotionScreen() },
     Feature("uwb", "Ultra-wideband", "Precise distance chip", HARDWARE) { UwbScreen() },
+    Feature("qr", "QR & barcode scanner", "Read codes with the camera", MEDIA) { QrScreen() },
+    Feature("video", "Video", "Record video, slow-motion modes", MEDIA) { VideoScreen() },
+    Feature("cameradetails", "Camera details", "Lenses, zoom, sensor", MEDIA) { CameraDetailsScreen() },
+    Feature("audio", "Audio", "Voice memo, speaker vs earpiece, volume", MEDIA) { AudioScreen() },
+    Feature("ocr", "Text from camera", "Read printed text (on-device AI)", MEDIA) { OcrScreen() },
+    Feature("vision", "Faces & objects", "Detect faces and things (on-device AI)", MEDIA) { VisionScreen() },
+    Feature("translate", "Translate", "Detect and translate languages offline", MEDIA) { TranslateScreen() },
+    Feature("mobile", "Mobile network", "Operator, 4G/5G, signal", CONNECT) { MobileScreen() },
+    Feature("wifiscan", "Wi-Fi scan", "All networks nearby", CONNECT) { WifiScanScreen() },
+    Feature("bleheart", "Bluetooth heart rate", "Connect a chest strap or band", CONNECT) { BleHeartScreen() },
+    Feature("wifidirect", "Wi-Fi Direct", "Phone to phone without a router", CONNECT) { WifiDirectScreen() },
+    Feature("hce", "Phone as NFC card", "Let another phone read this one", CONNECT) { CardScreen() },
 )

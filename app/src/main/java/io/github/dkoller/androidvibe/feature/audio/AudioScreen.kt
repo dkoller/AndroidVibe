@@ -1,0 +1,137 @@
+package io.github.dkoller.androidvibe.feature.audio
+
+import android.Manifest
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.MediaRecorder
+import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import io.github.dkoller.androidvibe.lab.Note
+import io.github.dkoller.androidvibe.lab.RequirePermissions
+import io.github.dkoller.androidvibe.lab.ScreenColumn
+import io.github.dkoller.androidvibe.lab.SectionTitle
+import io.github.dkoller.androidvibe.lab.ValueRow
+import io.github.dkoller.androidvibe.lab.rememberLive
+import java.io.File
+
+private fun deviceName(type: Int) = when (type) {
+    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "speaker"
+    AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "earpiece"
+    AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> "wired headphones"
+    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Bluetooth audio"
+    AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "Bluetooth headset (calls)"
+    AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE -> "USB audio"
+    AudioDeviceInfo.TYPE_HDMI -> "HDMI"
+    else -> "type $type"
+}
+
+private val streams = listOf(
+    "Media" to AudioManager.STREAM_MUSIC, "Ring" to AudioManager.STREAM_RING,
+    "Alarm" to AudioManager.STREAM_ALARM, "Calls" to AudioManager.STREAM_VOICE_CALL,
+)
+
+@Composable
+fun AudioScreen() = RequirePermissions(listOf(Manifest.permission.RECORD_AUDIO), "Recording a voice memo needs the microphone.") {
+    AudioContent()
+}
+
+@Suppress("DEPRECATION") // MediaRecorder() and speakerphone are fine for this demo on all versions
+@Composable
+private fun AudioContent() {
+    val context = LocalContext.current
+    val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    val file = remember { File(context.filesDir, "memo.m4a") }
+    var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var player by remember { mutableStateOf<MediaPlayer?>(null) }
+    var hasMemo by remember { mutableStateOf(file.exists()) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val volumes = rememberLive { streams.map { (name, s) -> "$name ${audio.getStreamVolume(s)}/${audio.getStreamMaxVolume(s)}" } }
+    val outputs = rememberLive { audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { deviceName(it.type) }.distinct() }
+
+    fun stopAll() {
+        recorder?.let { runCatching { it.stop() }; it.release() }
+        recorder = null
+        player?.release()
+        player = null
+        audio.mode = AudioManager.MODE_NORMAL
+        audio.isSpeakerphoneOn = false
+    }
+    DisposableEffect(Unit) { onDispose { stopAll() } }
+
+    fun play(earpiece: Boolean) {
+        stopAll()
+        if (earpiece) {
+            audio.mode = AudioManager.MODE_IN_COMMUNICATION
+            audio.isSpeakerphoneOn = false
+        }
+        val usage = if (earpiece) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_MEDIA
+        player = runCatching {
+            MediaPlayer().apply {
+                setAudioAttributes(AudioAttributes.Builder().setUsage(usage).build())
+                setDataSource(file.absolutePath)
+                setOnCompletionListener { stopAll() }
+                prepare()
+                start()
+            }
+        }.onFailure { message = "Can't play: ${it.message}" }.getOrNull()
+    }
+
+    ScreenColumn {
+        SectionTitle("Voice memo")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                if (recorder != null) {
+                    stopAll(); hasMemo = file.exists(); message = "Saved inside the app"
+                } else {
+                    stopAll()
+                    recorder = runCatching {
+                        (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()).apply {
+                            setAudioSource(MediaRecorder.AudioSource.MIC)
+                            setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                            setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                            setAudioSamplingRate(44_100)
+                            setAudioEncodingBitRate(96_000)
+                            setMaxDuration(60_000)
+                            setOutputFile(file.absolutePath)
+                            prepare()
+                            start()
+                        }
+                    }.onFailure { message = "Can't record: ${it.message}" }.getOrNull()
+                    if (recorder != null) message = "Recording… (max 60 s)"
+                }
+            }) { Text(if (recorder != null) "Stop recording" else "Record") }
+        }
+        if (hasMemo) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { play(earpiece = false) }) { Text("Play on speaker") }
+                OutlinedButton(onClick = { play(earpiece = true) }) { Text("Play on earpiece") }
+            }
+            Note("For the earpiece, hold the phone to your ear like a call.")
+        }
+        message?.let { Note(it) }
+        SectionTitle("Volume")
+        volumes.forEach { Note(it) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI) }) { Text("Media −") }
+            OutlinedButton(onClick = { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI) }) { Text("Media +") }
+        }
+        SectionTitle("Outputs")
+        ValueRow("Available", outputs.joinToString(", "))
+        ValueRow("Ringer", when (audio.ringerMode) { AudioManager.RINGER_MODE_SILENT -> "silent"; AudioManager.RINGER_MODE_VIBRATE -> "vibrate"; else -> "normal" })
+    }
+}

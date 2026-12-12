@@ -3,7 +3,9 @@ package io.github.dkoller.androidvibe.feature.nfc
 import android.content.Intent
 import android.nfc.NfcAdapter
 import android.nfc.Tag
+import android.nfc.tech.IsoDep
 import android.nfc.tech.Ndef
+import io.github.dkoller.androidvibe.feature.hce.CardApdu
 import android.provider.Settings
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -24,7 +26,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private class TagInfo(val id: String, val techs: String, val ndef: String?, val time: String)
+private class TagInfo(val id: String, val techs: String, val ndef: String?, val time: String, val app: String? = null)
 
 private fun describe(tag: Tag): TagInfo {
     val ndef = Ndef.get(tag)?.let { n ->
@@ -32,7 +34,21 @@ private fun describe(tag: Tag): TagInfo {
         "${n.type} · ${records.size} record(s)" +
             records.joinToString("") { "\n  " + String(it.type, Charsets.US_ASCII) }
     }
+    // Another phone running AndroidVibe's NFC card answers our own app ID with a greeting.
+    val app = IsoDep.get(tag)?.let { iso ->
+        runCatching {
+            iso.use {
+                it.timeout = 1_000
+                it.connect()
+                val reply = it.transceive(CardApdu.SELECT)
+                if (reply.size >= 2 && reply[reply.size - 2] == 0x90.toByte() && reply.last() == 0x00.toByte()) {
+                    String(reply.copyOfRange(0, reply.size - 2), Charsets.UTF_8)
+                } else null
+            }
+        }.getOrNull()
+    }
     return TagInfo(
+        app = app,
         id = toHex(tag.id),
         techs = tag.techList.joinToString(", ") { techName(it) },
         ndef = ndef,
@@ -74,6 +90,7 @@ fun NfcScreen() {
                     ValueRow("ID", tag.id)
                     ValueRow("Types", tag.techs)
                     tag.ndef?.let { ValueRow("Data", it) }
+                    tag.app?.let { ValueRow("Message", it) }
                 }
             }
         }

@@ -18,6 +18,8 @@ android {
         targetSdk = 35
         versionCode = maxOf(buildNumber, 1)
         versionName = "0.$buildNumber"
+        // Every current phone is 64-bit ARM; the AI libraries' code for other CPUs would multiply the APK size.
+        ndk { abiFilters += "arm64-v8a" }
         buildConfigField("long", "BUILD_TIME_MILLIS", "${buildTimeMillis}L")
         buildConfigField("int", "BUILD_NUMBER", "$buildNumber")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$webClientId\"")

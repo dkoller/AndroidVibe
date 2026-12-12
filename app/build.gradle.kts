@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+val buildTimeMillis = if (buildNumber > 0) System.currentTimeMillis() else 0L
 val webClientId = (project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?).orEmpty()
 
 android {
@@ -14,8 +16,10 @@ android {
         applicationId = "io.github.dkoller.androidvibe"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = maxOf(buildNumber, 1)
+        versionName = "0.$buildNumber"
+        buildConfigField("long", "BUILD_TIME_MILLIS", "${buildTimeMillis}L")
+        buildConfigField("int", "BUILD_NUMBER", "$buildNumber")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$webClientId\"")
     }
 

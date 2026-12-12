@@ -56,7 +56,7 @@ class MainActivity : FragmentActivity() {
         val signInEnabled = isSignInEnabled(BuildConfig.GOOGLE_WEB_CLIENT_ID)
         if (signInEnabled) viewModel.start()
         if (savedInstanceState == null) handle(intent)
-        var inPip by mutableStateOf(false)
+        var inPip by mutableStateOf(isInPictureInPictureMode) // activity is recreated when entering/leaving PiP
         addOnPictureInPictureModeChangedListener(Consumer<PictureInPictureModeChangedInfo> { inPip = it.isInPictureInPictureMode })
         setContent {
             MaterialTheme {

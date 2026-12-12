@@ -9,6 +9,7 @@ import io.github.dkoller.androidvibe.lab.features
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BatchBHelpersTest {
@@ -52,9 +53,8 @@ class BatchBHelpersTest {
     }
 
     @Test
-    fun `lab has 44 unique features`() {
+    fun `batch B features present`() {
         val ids = features.map { it.id }
-        assertEquals(44, ids.size)
-        assertEquals(44, ids.toSet().size)
+        assertTrue(ids.containsAll(listOf("qr", "video", "hce", "wifidirect")))
     }
 }

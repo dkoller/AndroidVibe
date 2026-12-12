@@ -26,6 +26,8 @@ import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.RequirePermissions
 import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.ValueRow
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -61,27 +63,33 @@ private fun bars(mag: DoubleArray): FloatArray {
 private fun SpectrumContent() {
     var levels by remember { mutableStateOf(FloatArray(BARS)) }
     var pitch by remember { mutableStateOf<Double?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     LifecycleStartEffect(Unit) {
-        val job = scope.launch(Dispatchers.IO) {
+        val job = scope.launch(Dispatchers.IO + CoroutineExceptionHandler { _, e -> error = e.message ?: "Microphone problem" }) {
             val size = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(FFT_SIZE * 2)
             val record = AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size)
-            if (record.state != AudioRecord.STATE_INITIALIZED) { record.release(); return@launch }
+            if (record.state != AudioRecord.STATE_INITIALIZED) { error = "Microphone busy or unavailable (another app may be using it)"; record.release(); return@launch }
             val buf = ShortArray(FFT_SIZE)
             try {
                 record.startRecording()
+                if (record.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IllegalStateException("Microphone busy or unavailable (another app may be using it)")
                 while (isActive) {
                     var filled = 0
                     while (filled < FFT_SIZE && isActive) {
                         val n = record.read(buf, filled, FFT_SIZE - filled)
-                        if (n <= 0) break
+                        if (n <= 0) throw IllegalStateException("Microphone busy or unavailable (another app may be using it)")
                         filled += n
                     }
                     if (filled < FFT_SIZE) continue
                     levels = bars(spectrum(buf))
                     pitch = if (rmsDbfs(buf, FFT_SIZE) > -50) dominantFrequency(buf, RATE) else null
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                error = e.message ?: "Microphone problem"
             } finally {
                 runCatching { record.stop() }
                 record.release()
@@ -93,6 +101,7 @@ private fun SpectrumContent() {
     val color = MaterialTheme.colorScheme.primary
     ScreenColumn {
         Note("Sing, whistle or play an instrument. Bars go from low (left, 50 Hz) to high (right, 10 kHz).")
+        error?.let { Note(it) }
         Canvas(Modifier.fillMaxWidth().height(180.dp)) {
             val w = size.width / BARS
             levels.forEachIndexed { i, v ->

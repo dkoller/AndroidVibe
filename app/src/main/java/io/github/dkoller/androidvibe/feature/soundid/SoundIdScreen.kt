@@ -24,6 +24,8 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.RequirePermissions
 import io.github.dkoller.androidvibe.lab.ScreenColumn
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -47,7 +49,7 @@ private fun SoundIdContent() {
     val scope = rememberCoroutineScope()
 
     LifecycleStartEffect(Unit) {
-        val job = scope.launch(Dispatchers.IO) {
+        val job = scope.launch(Dispatchers.IO + CoroutineExceptionHandler { _, e -> error = e.message ?: "Microphone problem" }) {
             val classifier = try {
                 AudioClassifier.createFromOptions(
                     context,
@@ -57,12 +59,16 @@ private fun SoundIdContent() {
                         .setMaxResults(3)
                         .build(),
                 )
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 error = "Couldn't load the sound model: ${e.message}"
                 return@launch
             }
             val size = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(CLIP * 2)
-            val record = AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size)
+            val record = try {
+                AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size)
+            } catch (e: Exception) {
+                error = "Microphone busy or unavailable (another app may be using it)"; classifier.close(); return@launch
+            }
             if (record.state != AudioRecord.STATE_INITIALIZED) {
                 error = "Microphone not available"
                 record.release(); classifier.close(); return@launch
@@ -72,11 +78,12 @@ private fun SoundIdContent() {
             val format = AudioData.AudioDataFormat.builder().setNumOfChannels(1).setSampleRate(RATE.toFloat()).build()
             try {
                 record.startRecording()
+                if (record.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IllegalStateException("Microphone busy or unavailable (another app may be using it)")
                 while (isActive) {
                     var filled = 0
                     while (filled < CLIP && isActive) {
                         val n = record.read(pcm, filled, CLIP - filled)
-                        if (n <= 0) break
+                        if (n <= 0) throw IllegalStateException("Microphone busy or unavailable (another app may be using it)")
                         filled += n
                     }
                     if (filled < CLIP) continue
@@ -87,6 +94,10 @@ private fun SoundIdContent() {
                     top = result.classificationResults().firstOrNull()?.classifications()?.firstOrNull()?.categories()
                         ?.map { it.categoryName() to it.score() }.orEmpty()
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                error = e.message ?: "Microphone problem"
             } finally {
                 runCatching { record.stop() }
                 record.release()

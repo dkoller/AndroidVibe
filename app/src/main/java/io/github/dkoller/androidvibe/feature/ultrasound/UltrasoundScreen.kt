@@ -27,6 +27,8 @@ import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.RequirePermissions
 import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.ValueRow
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -59,16 +61,22 @@ private fun UltrasoundContent() {
         baseline = null
         // Speaker: a continuous 19 kHz tone (one exact period loop of 48 samples × 19 cycles = 2400 samples).
         val loop = ShortArray(2400) { (sin(2 * PI * TONE_HZ * it / RATE) * 8000).toInt().toShort() }
-        val track = AudioTrack.Builder()
+        val track = try { AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
             .setAudioFormat(AudioFormat.Builder().setSampleRate(RATE).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
             .setTransferMode(AudioTrack.MODE_STATIC)
             .setBufferSizeInBytes(loop.size * 2)
-            .build()
-        track.write(loop, 0, loop.size)
-        track.setLoopPoints(0, loop.size, -1)
-        track.play()
-        val job = scope.launch(Dispatchers.IO) {
+            .build().also {
+                it.write(loop, 0, loop.size)
+                it.setLoopPoints(0, loop.size, -1)
+                it.play()
+            }
+        } catch (e: Exception) {
+            error = "Speaker not available: ${e.message}"
+            running = false
+            return@LifecycleStartEffect onStopOrDispose { }
+        }
+        val job = scope.launch(Dispatchers.IO + CoroutineExceptionHandler { _, e -> error = e.message ?: "Microphone problem" }) {
             val size = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(4800)
             // UNPROCESSED skips noise filters that may remove ultrasound; not every phone supports it.
             var record = AudioRecord(MediaRecorder.AudioSource.UNPROCESSED, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size)
@@ -82,13 +90,18 @@ private fun UltrasoundContent() {
             var sum = 0.0
             try {
                 record.startRecording()
+                if (record.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IllegalStateException("Microphone busy or unavailable (another app may be using it)")
                 while (isActive) {
                     val n = record.read(buf, 0, buf.size)
-                    if (n <= 0) continue
+                    if (n <= 0) throw IllegalStateException("Microphone busy or unavailable (another app may be using it)")
                     val db = 10 * log10(goertzelPower(buf, RATE, TONE_HZ, n) + 1e-12)
                     level = db
                     if (calibration < 20) { sum += db; calibration++; if (calibration == 20) baseline = sum / 20 }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                error = e.message ?: "Microphone problem"
             } finally {
                 runCatching { record.stop() }
                 record.release()

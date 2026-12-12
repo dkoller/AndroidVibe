@@ -2,6 +2,7 @@ package io.github.dkoller.androidvibe.feature.fpgesture
 
 import android.content.ComponentName
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.compose.material3.MaterialTheme
@@ -11,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleStartEffect
 import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.ValueRow
@@ -30,6 +32,10 @@ fun FingerprintGestureScreen() {
             ?.split(':')?.any { it.equals(component, ignoreCase = true) } == true
     }
     val state by FingerprintGestures.state.collectAsState()
+    LifecycleStartEffect(Unit) {
+        FingerprintGestures.wanted.value = true
+        onStopOrDispose { FingerprintGestures.wanted.value = false }
+    }
 
     ScreenColumn {
         if (!enabled) {
@@ -41,6 +47,13 @@ fun FingerprintGestureScreen() {
             OutlinedButton(onClick = { context.openSettings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
                 Text("Open accessibility settings")
             }
+            Note(
+                "If the switch is greyed out (\"Restricted setting\"): Android 13+ blocks this for apps installed from a download. " +
+                    "Open App info, tap ⋮ (top right), choose \"Allow restricted settings\", then try again."
+            )
+            OutlinedButton(onClick = {
+                context.openSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+            }) { Text("Open App info") }
         } else {
             ValueRow("Service", if (state.connected) "running" else "starting…")
             ValueRow("Gestures", if (state.available) "available" else "not available on this sensor")
@@ -48,6 +61,7 @@ fun FingerprintGestureScreen() {
             Text(state.last ?: "—", style = MaterialTheme.typography.headlineMedium)
             ValueRow("Count", state.count.toString())
             Note("Many phones (e.g. with an in-display sensor) don't support these gestures.")
+            Note("Swipes are only taken over while this screen is open. When you're done, you can turn the service off again in the accessibility settings.")
         }
     }
 }

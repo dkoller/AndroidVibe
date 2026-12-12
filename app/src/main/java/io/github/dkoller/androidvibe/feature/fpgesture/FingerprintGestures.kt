@@ -1,9 +1,15 @@
 package io.github.dkoller.androidvibe.feature.fpgesture
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.FingerprintGestureController
 import android.view.accessibility.AccessibilityEvent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -12,6 +18,9 @@ data class GestureState(val connected: Boolean = false, val available: Boolean =
 object FingerprintGestures {
     private val _state = MutableStateFlow(GestureState())
     val state: StateFlow<GestureState> = _state.asStateFlow()
+
+    /** True only while the lab screen is visible; the service captures swipes only then. */
+    val wanted = MutableStateFlow(false)
     internal fun update(f: (GestureState) -> GestureState) { _state.value = f(_state.value) }
 }
 
@@ -34,14 +43,40 @@ class FingerprintGestureService : AccessibilityService() {
         }
     }
 
+    private var scope: CoroutineScope? = null
+    private var capturing = false
+
     override fun onServiceConnected() {
+        FingerprintGestures.update { it.copy(connected = true) }
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main).also { s ->
+            s.launch { FingerprintGestures.wanted.collect(::setCapturing) }
+        }
+    }
+
+    /** Takes over fingerprint swipes only while wanted, so the phone's own swipe gestures work otherwise. */
+    private fun setCapturing(on: Boolean) {
+        if (on == capturing) return
+        capturing = on
+        val info = serviceInfo ?: return
+        info.flags = if (on) {
+            info.flags or AccessibilityServiceInfo.FLAG_REQUEST_FINGERPRINT_GESTURES
+        } else {
+            info.flags and AccessibilityServiceInfo.FLAG_REQUEST_FINGERPRINT_GESTURES.inv()
+        }
+        serviceInfo = info
         val controller = fingerprintGestureController
-        controller.registerFingerprintGestureCallback(callback, null)
-        FingerprintGestures.update { it.copy(connected = true, available = controller.isGestureDetectionAvailable) }
+        if (on) {
+            controller.registerFingerprintGestureCallback(callback, null)
+            FingerprintGestures.update { it.copy(available = controller.isGestureDetectionAvailable) }
+        } else {
+            controller.unregisterFingerprintGestureCallback(callback)
+        }
     }
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
-        fingerprintGestureController.unregisterFingerprintGestureCallback(callback)
+        setCapturing(false)
+        scope?.cancel()
+        scope = null
         FingerprintGestures.update { it.copy(connected = false) }
         return super.onUnbind(intent)
     }

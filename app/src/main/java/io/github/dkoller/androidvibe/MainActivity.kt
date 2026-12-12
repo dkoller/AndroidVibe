@@ -53,23 +53,26 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private lateinit var tracker: LocationTracker
+    /** Only on the plain screen; the sign-in screen shows no location. */
+    private var tracker: LocationTracker? = null
     private val locationPermission = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { tracker.refresh() }
+    ) { tracker?.refresh() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CurrentActivity.set(this)
-        tracker = LocationTracker(this, lifecycleScope)
-        lifecycle.addObserver(tracker)
-        if (savedInstanceState == null && !tracker.hasPermission()) askLocationPermission()
         val signInEnabled = isSignInEnabled(BuildConfig.GOOGLE_WEB_CLIENT_ID)
+        val tracker = if (signInEnabled) null else LocationTracker(this, lifecycleScope).also {
+            lifecycle.addObserver(it)
+            if (savedInstanceState == null && !it.hasPermission()) askLocationPermission()
+        }
+        this.tracker = tracker
         if (signInEnabled) viewModel.start()
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    if (signInEnabled) {
+                    if (tracker == null) {
                         val state by viewModel.state.collectAsState()
                         HelloScreen(
                             state = state,
@@ -102,7 +105,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        tracker.refresh() // e.g. back from the settings app
+        tracker?.refresh() // e.g. back from the settings app
     }
 
     private fun askLocationPermission() {

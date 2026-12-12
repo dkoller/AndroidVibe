@@ -2,7 +2,10 @@ package io.github.dkoller.androidvibe.info
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.Address
 import android.location.Geocoder
@@ -58,13 +61,25 @@ class LocationTracker(
         }
     }
 
+    /** Location switched on/off (e.g. from Quick Settings) while the app stays on screen. */
+    private val providersChanged = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = refresh()
+    }
+
     override fun onStart(owner: LifecycleOwner) {
         visible = true
+        ContextCompat.registerReceiver(
+            context,
+            providersChanged,
+            IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         refresh()
     }
 
     override fun onStop(owner: LifecycleOwner) {
         visible = false
+        context.unregisterReceiver(providersChanged)
         stopUpdates()
     }
 

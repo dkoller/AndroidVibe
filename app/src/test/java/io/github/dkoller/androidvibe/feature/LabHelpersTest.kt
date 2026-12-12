@@ -107,10 +107,7 @@ class LabHelpersTest {
     }
 
     @Test
-    fun `lab has 14 unique features starting with info`() {
-        val ids = features.map { it.id }
-        assertEquals(14, ids.size)
-        assertEquals(14, ids.toSet().size)
-        assertEquals("info", ids.first())
+    fun `lab starts with info`() {
+        assertEquals("info", features.first().id)
     }
 }

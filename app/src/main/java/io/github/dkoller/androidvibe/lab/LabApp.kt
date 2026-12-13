@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,8 +31,15 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun LabApp() {
     var currentId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Kept here (not inside the list) so they survive opening a screen and coming back.
+    val listState = rememberLazyListState()
+    var lastOpenedId by rememberSaveable { mutableStateOf<String?>(null) }
+    fun open(id: String) {
+        currentId = id
+        lastOpenedId = id
+    }
     val requested by LabNavigation.requested.collectAsState()
-    LaunchedEffect(requested) { LabNavigation.take()?.let { id -> if (features.any { it.id == id }) currentId = id } }
+    LaunchedEffect(requested) { LabNavigation.take()?.let { id -> if (features.any { it.id == id }) open(id) } }
     val current = features.firstOrNull { it.id == currentId }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -40,7 +49,7 @@ fun LabApp() {
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp),
             )
-            LazyColumn {
+            LazyColumn(state = listState) {
                 features.groupBy { it.section }.forEach { (section, group) ->
                 item(key = "section:$section") {
                     Text(
@@ -51,10 +60,16 @@ fun LabApp() {
                     )
                 }
                 items(group, key = { it.id }) { feature ->
+                    val wasLast = feature.id == lastOpenedId
                     ListItem(
                         headlineContent = { Text(feature.title) },
                         supportingContent = { Text(feature.subtitle) },
-                        modifier = Modifier.clickable { currentId = feature.id },
+                        colors = if (wasLast) {
+                            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                        } else {
+                            ListItemDefaults.colors()
+                        },
+                        modifier = Modifier.clickable { open(feature.id) },
                     )
                     HorizontalDivider()
                 }

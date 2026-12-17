@@ -29,10 +29,11 @@ private fun filterName(f: Int) = when (f) {
 /**
  * On Android 15+ an app targeting it gets its own Do not disturb mode: the buttons switch only that mode, and "Off"
  * ends only what AndroidVibe turned on. Null on older Android, where they switch the phone's Do not disturb.
+ * Assumes targetSdk 35 or higher (the change applies only to apps targeting Android 15).
  */
 fun dndScopeNote(sdkInt: Int): String? = if (sdkInt >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
     "On Android 15 and later these buttons switch AndroidVibe's own Do not disturb mode. \"Off\" only ends what " +
-        "AndroidVibe turned on: Do not disturb that you or another app turned on stays on, and the row above keeps " +
+        "AndroidVibe turned on: Do not disturb that you or another app turned on stays on, and the Do not disturb line at the top keeps " +
         "showing it. Turn that off in Quick Settings."
 } else null
 

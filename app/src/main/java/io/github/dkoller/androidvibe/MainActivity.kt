@@ -57,7 +57,7 @@ class MainActivity : FragmentActivity() {
         val signInEnabled = isSignInEnabled(BuildConfig.GOOGLE_WEB_CLIENT_ID)
         if (signInEnabled) viewModel.start()
         if (savedInstanceState == null) handle(intent)
-        var inPip by mutableStateOf(isInPictureInPictureMode) // activity is recreated when entering/leaving PiP
+        var inPip by mutableStateOf(isInPictureInPictureMode) // the activity may or may not be recreated when entering/leaving PiP
         addOnPictureInPictureModeChangedListener(Consumer<PictureInPictureModeChangedInfo> { inPip = it.isInPictureInPictureMode })
         setContent {
             // Keeps the lab's open screen while PipClock replaces it, so leaving PiP returns to it.

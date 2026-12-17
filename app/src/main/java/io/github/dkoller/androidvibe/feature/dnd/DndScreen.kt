@@ -25,6 +25,12 @@ private fun filterName(f: Int) = when (f) {
     else -> "unknown"
 }
 
+/**
+ * On Android 15+ an app targeting it gets its own Do not disturb mode: the buttons switch only that mode, and "Off"
+ * ends only what AndroidVibe turned on. Null on older Android, where they switch the phone's Do not disturb.
+ */
+fun dndScopeNote(sdkInt: Int): String? = null
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DndScreen() {

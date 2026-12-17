@@ -54,6 +54,13 @@ class AlarmReceiver : BroadcastReceiver() {
     companion object { const val EXTRA_LABEL = "label" }
 }
 
+/**
+ * The stored timer, if it will still ring. Android drops an app's alarms on reboot (and force stop),
+ * so a timer that is no longer scheduled must not be shown.
+ */
+fun pendingTimer(at: Long, label: String, now: Long, stillScheduled: Boolean): Pair<Long, String>? =
+    if (at > now) at to label else null
+
 /** Remembers the one pending in-app alarm so the screen can show and cancel it. */
 object AlarmStore {
     private fun prefs(c: Context) = c.getSharedPreferences("alarm", Context.MODE_PRIVATE)

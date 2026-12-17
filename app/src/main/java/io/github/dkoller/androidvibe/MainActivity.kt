@@ -13,6 +13,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.core.app.PictureInPictureModeChangedInfo
 import androidx.core.util.Consumer
@@ -56,9 +57,11 @@ class MainActivity : FragmentActivity() {
         val signInEnabled = isSignInEnabled(BuildConfig.GOOGLE_WEB_CLIENT_ID)
         if (signInEnabled) viewModel.start()
         if (savedInstanceState == null) handle(intent)
-        var inPip by mutableStateOf(isInPictureInPictureMode) // activity is recreated when entering/leaving PiP
+        var inPip by mutableStateOf(isInPictureInPictureMode) // the activity may or may not be recreated when entering/leaving PiP
         addOnPictureInPictureModeChangedListener(Consumer<PictureInPictureModeChangedInfo> { inPip = it.isInPictureInPictureMode })
         setContent {
+            // Keeps the lab's open screen while PipClock replaces it, so leaving PiP returns to it.
+            val labState = rememberSaveableStateHolder()
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
                     if (signInEnabled) {
@@ -71,7 +74,7 @@ class MainActivity : FragmentActivity() {
                     } else if (inPip) {
                         PipClock()
                     } else {
-                        LabApp()
+                        labState.SaveableStateProvider("lab") { LabApp() }
                     }
                 }
             }

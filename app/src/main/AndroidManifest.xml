@@ -56,6 +56,11 @@
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- Screen time: names of apps with a launcher icon (Android 11+ hides other apps otherwise). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.SET_TIMER" />
         </intent>

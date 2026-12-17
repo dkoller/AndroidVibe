@@ -1,5 +1,8 @@
 package io.github.dkoller.androidvibe.lab
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -26,6 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import io.github.dkoller.androidvibe.BuildConfig
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -77,9 +82,17 @@ fun LabApp() {
             }
         } else {
             BackHandler { currentId = null }
+            val context = LocalContext.current
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { currentId = null }) { Text("‹ Lab") }
-                Text(current.title, style = MaterialTheme.typography.titleLarge)
+                Text(current.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                TextButton(onClick = {
+                    val url = issueUrl(
+                        current.id, current.title, Build.VERSION.RELEASE,
+                        "${Build.MANUFACTURER} ${Build.MODEL}", BuildConfig.BUILD_NUMBER,
+                    )
+                    context.openSettings(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }) { Text("Report a problem") }
             }
             HorizontalDivider()
             key(current.id) { current.content() }

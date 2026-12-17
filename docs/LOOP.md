@@ -16,8 +16,10 @@ Priority: crashes or "can't install/open" first, then `from-app`, then `known-is
 
 ## Limits (hard)
 - At most **3 issues per night**.
-- Never add Android permissions, new features or new libraries, and never change signing, secrets, the release
-  step or `docs/LOOP.md` itself. If a fix needs any of that: comment what and why, add `needs-owner`, move on.
+- Never add Android permissions, new features or new libraries, and never change signing, secrets or the release
+  step. If a fix needs any of that: comment what and why, add `needs-owner`, move on.
+- Never merge a change to `docs/LOOP.md`, the loop's helper scripts or the nightly instructions. The only way to
+  change them is the retrospective's pull request below, which Daniel merges.
 - Never force-push `main`, never rewrite history, never delete anything but the loop's own branches.
 - If a fix fails twice (build, tests or review), stop on that issue: comment what failed, add `needs-owner`.
 - Keep the app's rules: permissions asked per screen when opened, clear text when hardware is missing or off,
@@ -36,6 +38,29 @@ Priority: crashes or "can't install/open" first, then `from-app`, then `known-is
 6. Comment on the issue: what was wrong, what changed, how to check it on the phone, the APK link
    https://github.com/dkoller/AndroidVibe/releases/download/latest/androidvibe.apk. Close it, add `loop-done`.
 
+## Retrospective (the loop improving itself)
+After the issues, every run:
+1. Read the comments of the last 14 days on the open issue titled **"Loop retrospective"** (opened by `dkoller`;
+   create it if none is open) and look back over this run.
+2. Note what cost time or hid a problem: a step repeated or worked around, a failure a check could have caught
+   earlier, an unclear rule here, a manual step a script could do, a kind of fix that keeps failing review.
+3. For each change merged since the last comment, check whether it helped, by the measure that comment named.
+4. Pick **at most one** change to the loop's own rules or tooling that would most likely prevent a noted problem
+   next time, and only with concrete evidence from this run or the issue. Do not invent improvements to have
+   something to show.
+   - Allowed files: `docs/LOOP.md` and helper scripts under `dev/`. Never app code, tests, the CI workflow,
+     signing, secrets or the Android manifest.
+   - Never propose anything that removes or weakens a check, the review, a limit, a safety or privacy rule, or the
+     owner's approval.
+   - A change to the nightly instructions (the scheduled task's prompt) is only proposed as exact wording in the
+     comment; it can't be changed from here.
+   - Otherwise open a pull request titled `Loop: …`, under 200 changed lines, with an independent review, and
+     **never merge it**. Only if no earlier `Loop:` pull request is still open.
+5. Add one comment to "Loop retrospective": what you noticed, the change (PR link, proposed wording, or
+   "no change" with one sentence why), its evidence, how later runs will tell whether it helped, and the verdict
+   on earlier changes.
+
 ## Summary
 End every run with a short summary for Daniel: issues fixed (with links), issues now waiting for him and why,
-and the APK link if anything was published. If nothing was ready, say so in one line.
+the APK link if anything was published, and the retrospective's change (PR link, proposed wording or
+"no change"). If nothing was ready and nothing changed, say so in one line.

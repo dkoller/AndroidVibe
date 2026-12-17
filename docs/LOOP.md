@@ -42,6 +42,8 @@ Priority: crashes or "can't install/open" first, then `from-app`, then `known-is
    If the `main` run fails, revert the merge commit on `main` right away and label the issue `needs-owner`.
 6. Comment on the issue: what was wrong, what changed, how to check it on the phone, the APK link
    https://github.com/dkoller/AndroidVibe/releases/download/latest/androidvibe.apk. Close it, add `loop-done`.
+   Exception: if the issue itself asks for a test on a phone, the loop can't do that test. Leave the issue open, add
+   `loop-done` and `needs-owner`, and say in the comment exactly what to check. Daniel closes it after his check.
 
 ## Retrospective (the loop improving itself)
 After the issues, every run:

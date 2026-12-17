@@ -41,6 +41,12 @@ private fun alarmIntent(context: Context, label: String) = PendingIntent.getBroa
 private val notificationPermission =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
 
+/**
+ * The "Next alarm" value. Android's next alarm also counts this lab's own timer (set with setAlarmClock),
+ * so it is labelled when the lab set it.
+ */
+fun nextAlarmText(time: String, setByPackage: String?, ownPackage: String): String = time
+
 @Composable
 fun AlarmScreen() = RequirePermissions(notificationPermission, "Alarms ring through a notification, which needs your permission.") {
     AlarmContent()

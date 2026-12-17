@@ -45,7 +45,8 @@ private val notificationPermission =
  * The "Next alarm" value. Android's next alarm also counts this lab's own timer (set with setAlarmClock),
  * so it is labelled when the lab set it.
  */
-fun nextAlarmText(time: String, setByPackage: String?, ownPackage: String): String = time
+fun nextAlarmText(time: String, setByPackage: String?, ownPackage: String): String =
+    if (setByPackage == ownPackage) "$time (this lab's timer)" else time
 
 @Composable
 fun AlarmScreen() = RequirePermissions(notificationPermission, "Alarms ring through a notification, which needs your permission.") {
@@ -60,7 +61,7 @@ private fun AlarmContent() {
     var version by remember { mutableIntStateOf(0) }
     val canExact = rememberLive { Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms() }
     val pending = remember(version) { AlarmStore.get(context) }
-    val nextSystem = rememberLive { alarms.nextAlarmClock?.triggerTime }
+    val nextSystem = rememberLive { alarms.nextAlarmClock?.let { it.triggerTime to it.showIntent?.creatorPackage } }
     val fmt = remember { SimpleDateFormat("EEE HH:mm:ss", Locale.getDefault()) }
 
     fun schedule(minutes: Int, label: String) {
@@ -92,7 +93,7 @@ private fun AlarmContent() {
             }) { Text("Cancel") }
         }
         SectionTitle("Phone's Clock app")
-        nextSystem?.let { ValueRow("Next alarm", fmt.format(Date(it))) }
+        nextSystem?.let { (at, setBy) -> ValueRow("Next alarm", nextAlarmText(fmt.format(Date(at)), setBy, context.packageName)) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = {
                 context.openSettings(Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, 120).putExtra(AlarmClock.EXTRA_MESSAGE, "AndroidVibe").putExtra(AlarmClock.EXTRA_SKIP_UI, false))

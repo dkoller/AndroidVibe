@@ -15,6 +15,6 @@ class NextAlarmTest {
 
     @Test
     fun `the lab's own timer is labelled`() {
-        assertEquals("Fri 07:00:00 (this lab's timer)", nextAlarmText("Fri 07:00:00", own, own))
+        assertEquals("Fri 07:00:00 (in-app timer)", nextAlarmText("Fri 07:00:00", own, own))
     }
 }

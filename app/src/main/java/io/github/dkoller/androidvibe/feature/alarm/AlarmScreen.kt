@@ -46,7 +46,7 @@ private val notificationPermission =
  * so it is labelled when the lab set it.
  */
 fun nextAlarmText(time: String, setByPackage: String?, ownPackage: String): String =
-    if (setByPackage == ownPackage) "$time (this lab's timer)" else time
+    if (setByPackage == ownPackage) "$time (in-app timer)" else time
 
 @Composable
 fun AlarmScreen() = RequirePermissions(notificationPermission, "Alarms ring through a notification, which needs your permission.") {

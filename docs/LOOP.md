@@ -38,7 +38,7 @@ Priority: crashes or "can't install/open" first, then `from-app`, then `known-is
 4. Independent review: a fresh reviewer (most capable model) reads the diff and the issue. Fix Critical/Important
    findings once. If anything serious remains, treat it as a failed attempt.
 5. Fast-forward `main` to the branch. Wait for the `main` run with `dev/wait-run.sh main <sha>` (asking by commit
-   alone finds the branch's earlier run, not main's); check the `latest` release has the new APK.
+   alone finds the branch's earlier run, not main's; exit 2 is a timeout: check by hand, don't revert); check the `latest` release has the new APK.
    If the `main` run fails, revert the merge commit on `main` right away and label the issue `needs-owner`.
 6. Comment on the issue: what was wrong, what changed, how to check it on the phone, the APK link
    https://github.com/dkoller/AndroidVibe/releases/download/latest/androidvibe.apk. Close it, add `loop-done`.

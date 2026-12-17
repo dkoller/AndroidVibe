@@ -13,7 +13,7 @@ repo=${REPO:-dkoller/AndroidVibe}
 deadline=$((SECONDS + timeout))
 while (( SECONDS < deadline )); do
   line=$(gh api "repos/$repo/actions/runs?branch=$branch&head_sha=$sha&per_page=1" \
-    --jq '.workflow_runs[0] // empty | "\(.id) \(.status) \(.conclusion)"')
+    --jq '.workflow_runs[0] // empty | "\(.id) \(.status) \(.conclusion)"') || { sleep 20; continue; } # API blip: retry
   if [[ -n "$line" ]]; then
     read -r id status conclusion <<<"$line"
     if [[ "$status" == completed ]]; then

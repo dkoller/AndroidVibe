@@ -76,7 +76,7 @@ private fun PersonalContent(calendar: PermissionState, contacts: PermissionState
         }
         SectionTitle("Contacts")
         if (!contacts.granted) {
-            Note("Counting your contacts needs read access to them.")
+            Note("Counting your contacts needs read access to your contacts.")
             Button(onClick = contacts.ask) { Text("Ask again") }
         } else {
             ValueRow("Total", counts?.first?.toString() ?: "?")

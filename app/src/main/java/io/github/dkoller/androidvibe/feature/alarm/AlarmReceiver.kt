@@ -54,18 +54,27 @@ class AlarmReceiver : BroadcastReceiver() {
     companion object { const val EXTRA_LABEL = "label" }
 }
 
+/** The timer's broadcast; with FLAG_NO_CREATE it is null once Android has dropped the alarm. */
+fun timerIntent(context: Context, flags: Int, label: String = ""): PendingIntent? = PendingIntent.getBroadcast(
+    context, 7,
+    Intent(context, AlarmReceiver::class.java).putExtra(AlarmReceiver.EXTRA_LABEL, label),
+    PendingIntent.FLAG_IMMUTABLE or flags,
+)
+
 /**
  * The stored timer, if it will still ring. Android drops an app's alarms on reboot (and force stop),
  * so a timer that is no longer scheduled must not be shown.
  */
 fun pendingTimer(at: Long, label: String, now: Long, stillScheduled: Boolean): Pair<Long, String>? =
-    if (at > now) at to label else null
+    if (at > now && stillScheduled) at to label else null
 
 /** Remembers the one pending in-app alarm so the screen can show and cancel it. */
 object AlarmStore {
     private fun prefs(c: Context) = c.getSharedPreferences("alarm", Context.MODE_PRIVATE)
-    fun get(c: Context): Pair<Long, String>? =
-        prefs(c).getLong("at", 0).takeIf { it > System.currentTimeMillis() }?.let { it to (prefs(c).getString("label", "") ?: "") }
+    fun get(c: Context): Pair<Long, String>? = pendingTimer(
+        prefs(c).getLong("at", 0), prefs(c).getString("label", "") ?: "", System.currentTimeMillis(),
+        stillScheduled = timerIntent(c, PendingIntent.FLAG_NO_CREATE) != null,
+    )
     fun set(c: Context, at: Long, label: String) = prefs(c).edit().putLong("at", at).putString("label", label).apply()
     fun clear(c: Context) = prefs(c).edit().clear().apply()
 }

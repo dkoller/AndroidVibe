@@ -32,11 +32,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private fun alarmIntent(context: Context, label: String) = PendingIntent.getBroadcast(
-    context, 7,
-    Intent(context, AlarmReceiver::class.java).putExtra(AlarmReceiver.EXTRA_LABEL, label),
-    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-)
+private fun alarmIntent(context: Context, label: String) =
+    checkNotNull(timerIntent(context, PendingIntent.FLAG_UPDATE_CURRENT, label))
 
 private val notificationPermission =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()

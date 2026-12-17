@@ -2,6 +2,7 @@ package io.github.dkoller.androidvibe.feature.dnd
 
 import android.app.NotificationManager
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -29,7 +30,11 @@ private fun filterName(f: Int) = when (f) {
  * On Android 15+ an app targeting it gets its own Do not disturb mode: the buttons switch only that mode, and "Off"
  * ends only what AndroidVibe turned on. Null on older Android, where they switch the phone's Do not disturb.
  */
-fun dndScopeNote(sdkInt: Int): String? = null
+fun dndScopeNote(sdkInt: Int): String? = if (sdkInt >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+    "On Android 15 and later these buttons switch AndroidVibe's own Do not disturb mode. \"Off\" only ends what " +
+        "AndroidVibe turned on: Do not disturb that you or another app turned on stays on, and the row above keeps " +
+        "showing it. Turn that off in Quick Settings."
+} else null
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -49,6 +54,7 @@ fun DndScreen() {
                 OutlinedButton(onClick = { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY) }) { Text("Priority") }
                 OutlinedButton(onClick = { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS) }) { Text("Alarms only") }
             }
+            dndScopeNote(Build.VERSION.SDK_INT)?.let { Note(it) }
             Note("Remember to switch it back off.")
         }
     }

@@ -64,11 +64,11 @@ private fun AudioContent() {
     val volumes = rememberLive { streams.map { (name, s) -> "$name ${audio.getStreamVolume(s)}/${audio.getStreamMaxVolume(s)}" } }
     val outputs = rememberLive { audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { deviceName(it.type) }.distinct() }
 
-    // Stops recording; the new take replaces the memo only if it was saved. maxReached: Android already stopped it at 60 s.
-    fun stopRecording(maxReached: Boolean = false): Boolean {
+    // Stops recording; the new take replaces the memo only if stop() finalized it.
+    fun stopRecording(): Boolean {
         val r = recorder ?: return false
         recorder = null
-        val stopped = runCatching { r.stop() }.isSuccess || maxReached
+        val stopped = runCatching { r.stop() }.isSuccess
         r.release()
         val saved = stopped && newFile.renameTo(file)
         if (!saved) newFile.delete()
@@ -78,8 +78,8 @@ private fun AudioContent() {
 
     fun savedMessage(saved: Boolean) = when {
         saved -> "Saved inside the app"
-        hasMemo -> "Too short to save; kept the previous memo."
-        else -> "Too short to save."
+        hasMemo -> "Couldn't save (too short?); kept the previous memo."
+        else -> "Couldn't save (too short?)."
     }
 
     fun stopAll() {
@@ -128,7 +128,7 @@ private fun AudioContent() {
                             setMaxDuration(60_000)
                             setOnInfoListener { _, what, _ ->
                                 if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {
-                                    val saved = stopRecording(maxReached = true)
+                                    val saved = stopRecording()
                                     message = if (saved) "Stopped at 60 s. Saved inside the app" else savedMessage(false)
                                 }
                             }

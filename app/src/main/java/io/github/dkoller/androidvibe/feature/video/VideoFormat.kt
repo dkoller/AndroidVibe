@@ -10,6 +10,6 @@ import androidx.camera.video.VideoRecordEvent.Finalize
 internal fun finishedRecording(error: Int, fileBytes: Long): Pair<String, Boolean> = when {
     error == Finalize.ERROR_NONE -> "Saved inside the app" to true
     error == Finalize.ERROR_SOURCE_INACTIVE && fileBytes > 0 ->
-        "Stopped when the app went to the background; saved what was recorded" to true
+        "The camera closed (e.g. the app went to the background); saved what was recorded" to true
     else -> "Recording failed (code $error)" to false
 }

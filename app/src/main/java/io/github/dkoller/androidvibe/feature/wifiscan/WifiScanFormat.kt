@@ -20,6 +20,7 @@ fun wifiSecurity(capabilities: String): String {
         wpa2 -> "WPA2"
         "WPA" in capabilities -> "WPA"
         "WEP" in capabilities -> "WEP"
+        "WAPI" in capabilities -> "WAPI"
         else -> "open"
     }
 }

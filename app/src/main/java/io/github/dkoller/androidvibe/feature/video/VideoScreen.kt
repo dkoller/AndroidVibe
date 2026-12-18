@@ -2,7 +2,6 @@ package io.github.dkoller.androidvibe.feature.video
 
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.net.Uri
@@ -22,9 +21,11 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,7 @@ import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.SectionTitle
 import io.github.dkoller.androidvibe.lab.ValueRow
+import io.github.dkoller.androidvibe.lab.rememberPermissionState
 import java.io.File
 
 /** Slow-motion modes the back camera offers (Camera2 "high speed" ranges). */
@@ -70,7 +72,9 @@ private fun VideoContent() {
     var last by remember { mutableStateOf(dir.listFiles()?.maxByOrNull { it.lastModified() }) }
     var message by remember { mutableStateOf<String?>(null) }
     val slowMo = remember { slowMotionModes(context) }
-    val withSound = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    val mic = rememberPermissionState(listOf(Manifest.permission.RECORD_AUDIO))
+    LaunchedEffect(Unit) { mic.askOnOpen() } // sound is optional: without it the screen still records video
+    val withSound = mic.granted
 
     DisposableEffect(owner) {
         val future = ProcessCameraProvider.getInstance(context)
@@ -119,7 +123,10 @@ private fun VideoContent() {
                 recording = started
             }
         }) { Text(if (recording != null) "Stop (${seconds}s)" else "Record") }
-        if (!withSound) Note("Recording without sound. Open the Microphone screen once and allow it to record sound too.")
+        if (!withSound) {
+            Note("Recording without sound: the microphone isn't allowed.")
+            OutlinedButton(onClick = mic.ask) { Text("Allow sound") }
+        }
         message?.let { Note(it) }
         last?.let { file ->
             SectionTitle("Last video")

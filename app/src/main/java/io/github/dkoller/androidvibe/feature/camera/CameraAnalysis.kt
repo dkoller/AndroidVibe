@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -40,6 +43,7 @@ fun WithCamera(why: String, content: @Composable () -> Unit) {
 /**
  * Live back-camera preview that hands each frame to [analyze] as an ML Kit image.
  * [analyze] must call the returned `done` when finished with the frame (frames are dropped meanwhile).
+ * Shows a note under the preview if the camera can't be opened.
  */
 @androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
@@ -48,6 +52,7 @@ fun CameraAnalysisPreview(analyze: (InputImage, done: () -> Unit) -> Unit) {
     val owner = LocalLifecycleOwner.current
     val previewView = remember { PreviewView(context) }
     val currentAnalyze = rememberUpdatedState(analyze)
+    var message by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(owner) {
         val executor = Executors.newSingleThreadExecutor()
@@ -56,7 +61,7 @@ fun CameraAnalysisPreview(analyze: (InputImage, done: () -> Unit) -> Unit) {
         var disposed = false
         future.addListener({
             if (disposed) return@addListener
-            runCatching {
+            message = runCatching {
                 val p = future.get()
                 provider = p
                 val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
@@ -73,7 +78,8 @@ fun CameraAnalysisPreview(analyze: (InputImage, done: () -> Unit) -> Unit) {
                 }
                 p.unbindAll()
                 p.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
-            }
+                null
+            }.getOrElse { "Can't open the camera: ${it.message}" }
         }, ContextCompat.getMainExecutor(context))
         onDispose {
             disposed = true
@@ -82,4 +88,5 @@ fun CameraAnalysisPreview(analyze: (InputImage, done: () -> Unit) -> Unit) {
         }
     }
     AndroidView({ previewView }, modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f))
+    message?.let { Note(it) }
 }

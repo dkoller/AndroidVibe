@@ -21,8 +21,8 @@ Priority: crashes or "can't install/open" first, then `from-app`, then `known-is
 - At most **3 issues per night**.
 - Never add Android permissions, new features or new libraries, and never change signing, secrets or the release
   step. If a fix needs any of that: comment what and why, add `needs-owner`, move on.
-- Never merge a change to `docs/LOOP.md`, the loop's helper scripts or the nightly instructions. The only way to
-  change them is the retrospective's pull request below, which Daniel merges.
+- Never merge a change to `docs/LOOP.md`, the loop's helper scripts or the nightly instructions, except through
+  the retrospective's pull request below (which the loop may merge under the conditions there, or Daniel does).
 - Never force-push `main`, never rewrite history, never delete anything but the loop's own branches.
 - If a fix fails twice (build, tests or review), stop on that issue: comment what failed, add `needs-owner`.
 - Keep the app's rules: permissions asked per screen when opened, clear text when hardware is missing or off,
@@ -65,13 +65,16 @@ After the issues, every run:
      owner's approval.
    - A change to the nightly instructions (the scheduled task's prompt) is only proposed as exact wording in the
      comment; it can't be changed from here.
-   - Otherwise open a pull request titled `Loop: …`, under 200 changed lines, with an independent review, and
-     **never merge it**. Only if no earlier `Loop:` pull request is still open.
+   - Otherwise open a pull request titled `Loop: …`, under 200 changed lines, with an independent review. Only if
+     no earlier `Loop:` pull request is still open.
+   - The loop may merge that pull request itself (fast-forward `main`, as in step 5 of "Per issue") once its
+     Actions run is green and the review found nothing Critical or Important. If Daniel has commented on it, follow
+     his comment instead. The next run's verdict (step 3) says whether it helped; if it did not, propose reverting it.
 5. Add one comment to "Loop retrospective": what you noticed, the change (PR link, proposed wording, or
    "no change" with one sentence why), its evidence, how later runs will tell whether it helped, and the verdict
    on earlier changes.
 
 ## Summary
 End every run with a short summary for Daniel: issues fixed (with links), issues now waiting for him and why,
-the APK link if anything was published, and the retrospective's change (PR link, proposed wording or
-"no change"). If nothing was ready and nothing changed, say so in one line.
+the APK link if anything was published, and the retrospective's change (PR link and whether the loop merged it,
+proposed wording or "no change"). If nothing was ready and nothing changed, say so in one line.

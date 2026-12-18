@@ -43,6 +43,7 @@ class BatchBHelpersTest {
         assertEquals("Enhanced Open", wifiSecurity("[RSN-OWE-CCMP][ESS]"))
         assertEquals("WPA2", wifiSecurity("[RSN-PSK-CCMP][ESS]"))
         assertEquals("WPA2", wifiSecurity("[WPA2-PSK-CCMP][ESS]"))
+        assertEquals("WPA2", wifiSecurity("[RSN-FT/PSK-CCMP][ESS]"))
         assertEquals("WPA", wifiSecurity("[WPA-PSK-TKIP][ESS]"))
         assertEquals("WEP", wifiSecurity("[WEP][ESS]"))
         assertEquals("open", wifiSecurity("[ESS]"))

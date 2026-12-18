@@ -50,9 +50,9 @@ fun TranslateScreen() {
                     source == target -> { output = input; status = "Already in that language." }
                     else -> {
                         val translator = Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build())
-                        status = "Getting language pack (first time only, ~30 MB)…"
+                        status = "Getting language pack (first time only, ~30 MB, also over mobile data)…"
                         translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
-                            .continueWithTask { translator.translate(input) }
+                            .onSuccessTask { translator.translate(input) } // a failed download reports its own error
                             .addOnSuccessListener { output = it; status = null }
                             .addOnFailureListener { status = "Failed: ${it.message}" }
                             .addOnCompleteListener { translator.close() }
@@ -76,6 +76,6 @@ fun TranslateScreen() {
         detected?.let { ValueRow("Detected", it) }
         status?.let { Note(it) }
         if (output.isNotEmpty()) Text(output, style = MaterialTheme.typography.headlineSmall)
-        Note("Translation runs on the phone; your text isn't sent anywhere. Language packs (~30 MB each) are downloaded from Google once. Google's ML Kit library may send anonymous usage statistics (no text).")
+        Note("Translation runs on the phone; your text isn't sent anywhere. Language packs (~30 MB each) are downloaded from Google once, also over mobile data. Google's ML Kit library may send anonymous usage statistics (no text).")
     }
 }

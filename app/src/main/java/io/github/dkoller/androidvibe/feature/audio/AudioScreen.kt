@@ -56,6 +56,7 @@ private fun AudioContent() {
     val context = LocalContext.current
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val file = remember { File(context.filesDir, "memo.m4a") }
+    val newFile = remember { File(context.filesDir, "memo-new.m4a") } // recorded here, so a failed take keeps the old memo
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var hasMemo by remember { mutableStateOf(file.exists()) }
@@ -63,9 +64,26 @@ private fun AudioContent() {
     val volumes = rememberLive { streams.map { (name, s) -> "$name ${audio.getStreamVolume(s)}/${audio.getStreamMaxVolume(s)}" } }
     val outputs = rememberLive { audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { deviceName(it.type) }.distinct() }
 
-    fun stopAll() {
-        recorder?.let { runCatching { it.stop() }; it.release() }
+    // Stops recording; the new take replaces the memo only if it was saved. maxReached: Android already stopped it at 60 s.
+    fun stopRecording(maxReached: Boolean = false): Boolean {
+        val r = recorder ?: return false
         recorder = null
+        val stopped = runCatching { r.stop() }.isSuccess || maxReached
+        r.release()
+        val saved = stopped && newFile.renameTo(file)
+        if (!saved) newFile.delete()
+        hasMemo = file.exists()
+        return saved
+    }
+
+    fun savedMessage(saved: Boolean) = when {
+        saved -> "Saved inside the app"
+        hasMemo -> "Too short to save; kept the previous memo."
+        else -> "Too short to save."
+    }
+
+    fun stopAll() {
+        stopRecording()
         player?.release()
         player = null
         audio.mode = AudioManager.MODE_NORMAL
@@ -97,7 +115,7 @@ private fun AudioContent() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
                 if (recorder != null) {
-                    stopAll(); hasMemo = file.exists(); message = "Saved inside the app"
+                    message = savedMessage(stopRecording())
                 } else {
                     stopAll()
                     recorder = runCatching {
@@ -108,7 +126,13 @@ private fun AudioContent() {
                             setAudioSamplingRate(44_100)
                             setAudioEncodingBitRate(96_000)
                             setMaxDuration(60_000)
-                            setOutputFile(file.absolutePath)
+                            setOnInfoListener { _, what, _ ->
+                                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {
+                                    val saved = stopRecording(maxReached = true)
+                                    message = if (saved) "Stopped at 60 s. Saved inside the app" else savedMessage(false)
+                                }
+                            }
+                            setOutputFile(newFile.absolutePath)
                             prepare()
                             start()
                         }

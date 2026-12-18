@@ -104,15 +104,19 @@ private fun VideoContent() {
                 val file = File(dir, "video-${System.currentTimeMillis()}.mp4")
                 val pending = recorder.prepareRecording(context, FileOutputOptions.Builder(file).build())
                     .let { if (withSound) @Suppress("MissingPermission") it.withAudioEnabled() else it }
-                recording = pending.start(ContextCompat.getMainExecutor(context)) { e ->
+                var started: Recording? = null
+                started = pending.start(ContextCompat.getMainExecutor(context)) { e ->
                     when (e) {
                         is VideoRecordEvent.Status -> seconds = e.recordingStats.recordedDurationNanos / 1_000_000_000
                         is VideoRecordEvent.Finalize -> {
-                            message = if (e.hasError()) "Recording failed (code ${e.error})" else "Saved inside the app"
-                            if (!e.hasError()) last = file
+                            if (recording === started) recording = null // ended on its own: back to "Record"
+                            val (text, kept) = finishedRecording(e.error, file.length())
+                            message = text
+                            if (kept) last = file
                         }
                     }
                 }
+                recording = started
             }
         }) { Text(if (recording != null) "Stop (${seconds}s)" else "Record") }
         if (!withSound) Note("Recording without sound. Open the Microphone screen once and allow it to record sound too.")

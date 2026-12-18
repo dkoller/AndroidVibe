@@ -34,7 +34,7 @@ Priority: crashes or "can't install/open" first, then `from-app`, then `known-is
    stale).
 2. If the problem is in logic a JVM unit test can reach, write the failing test first and see it fail on GitHub
    Actions; otherwise say in the issue comment why no automated test is possible.
-3. Fix it with the smallest change. Push; wait for the GitHub Actions run (this workspace can't build Android)
+3. Fix it with the smallest change: load the `ponytail` skill (`anthropic-skills:ponytail`) first and follow it. Push; wait for the GitHub Actions run (this workspace can't build Android)
    with `dev/wait-run.sh <branch> <sha>`.
 4. Independent review: a fresh reviewer (most capable model) reads the diff and the issue. Give it the diff from the
    branch point (`git diff origin/main...<branch>`), never one against local `main`. Fix Critical/Important

@@ -8,3 +8,19 @@ fun wifiChannel(frequencyMhz: Int): Int? = when (frequencyMhz) {
     in 5955..7115 -> (frequencyMhz - 5950) / 5
     else -> null
 }
+
+/** Security label for a scan result's capabilities string, e.g. "[RSN-SAE-CCMP][ESS]". */
+fun wifiSecurity(capabilities: String): String {
+    val wpa3 = "SAE" in capabilities || "SUITE-B" in capabilities || "SUITE_B" in capabilities
+    val wpa2 = "WPA2" in capabilities || "RSN" in capabilities
+    return when {
+        wpa3 && "PSK" in capabilities -> "WPA2/WPA3" // transition mode accepts both
+        wpa3 -> "WPA3"
+        "OWE" in capabilities -> "Enhanced Open"
+        wpa2 -> "WPA2"
+        "WPA" in capabilities -> "WPA"
+        "WEP" in capabilities -> "WEP"
+        "WAPI" in capabilities -> "WAPI"
+        else -> "open"
+    }
+}

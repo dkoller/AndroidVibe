@@ -51,10 +51,9 @@ private fun WifiScanContent() {
     fun read() {
         networks = wifi.scanResults.map { r ->
             @Suppress("DEPRECATION") val ssid = r.SSID
-            val secure = listOf("WPA3", "WPA2", "WPA", "WEP").firstOrNull { r.capabilities.contains(it) } ?: "open"
             Network(
                 ssid.ifBlank { "(hidden)" },
-                "${r.level} dBm · ${wifiBand(r.frequency)} ch ${wifiChannel(r.frequency) ?: "?"} · $secure",
+                "${r.level} dBm · ${wifiBand(r.frequency)} ch ${wifiChannel(r.frequency) ?: "?"} · ${wifiSecurity(r.capabilities)}",
                 r.level,
             )
         }.sortedByDescending { it.level }

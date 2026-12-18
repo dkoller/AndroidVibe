@@ -8,3 +8,7 @@ fun wifiChannel(frequencyMhz: Int): Int? = when (frequencyMhz) {
     in 5955..7115 -> (frequencyMhz - 5950) / 5
     else -> null
 }
+
+/** Security label for a scan result's capabilities string, e.g. "[RSN-SAE-CCMP][ESS]". */
+fun wifiSecurity(capabilities: String): String =
+    listOf("WPA3", "WPA2", "WPA", "WEP").firstOrNull { capabilities.contains(it) } ?: "open"

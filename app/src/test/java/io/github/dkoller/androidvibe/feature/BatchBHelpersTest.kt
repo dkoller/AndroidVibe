@@ -5,6 +5,7 @@ import io.github.dkoller.androidvibe.feature.hce.CardApdu
 import io.github.dkoller.androidvibe.feature.hce.hexToBytes
 import io.github.dkoller.androidvibe.feature.mobile.networkTypeName
 import io.github.dkoller.androidvibe.feature.wifiscan.wifiChannel
+import io.github.dkoller.androidvibe.feature.wifiscan.wifiSecurity
 import io.github.dkoller.androidvibe.lab.features
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -31,6 +32,20 @@ class BatchBHelpersTest {
         assertEquals(165, wifiChannel(5825))
         assertEquals(1, wifiChannel(5955))
         assertNull(wifiChannel(1000))
+    }
+
+    @Test
+    fun `wifi security labels`() {
+        assertEquals("WPA3", wifiSecurity("[RSN-SAE-CCMP][ESS]"))
+        assertEquals("WPA3", wifiSecurity("[WPA2-SAE-CCMP][ESS]"))
+        assertEquals("WPA3", wifiSecurity("[RSN-EAP-SUITE-B-192-GCMP-256][ESS]"))
+        assertEquals("WPA2/WPA3", wifiSecurity("[WPA2-PSK-CCMP][RSN-PSK+SAE-CCMP][ESS]"))
+        assertEquals("Enhanced Open", wifiSecurity("[RSN-OWE-CCMP][ESS]"))
+        assertEquals("WPA2", wifiSecurity("[RSN-PSK-CCMP][ESS]"))
+        assertEquals("WPA2", wifiSecurity("[WPA2-PSK-CCMP][ESS]"))
+        assertEquals("WPA", wifiSecurity("[WPA-PSK-TKIP][ESS]"))
+        assertEquals("WEP", wifiSecurity("[WEP][ESS]"))
+        assertEquals("open", wifiSecurity("[ESS]"))
     }
 
     @Test

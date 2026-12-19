@@ -14,8 +14,11 @@ import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
+import android.content.Intent
+import android.location.LocationManager
 import android.os.Build
 import android.os.ParcelUuid
+import android.provider.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,11 +30,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.location.LocationManagerCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.RequirePermissions
 import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.SectionTitle
+import io.github.dkoller.androidvibe.lab.openSettings
 import io.github.dkoller.androidvibe.lab.rememberLive
 import java.util.UUID
 
@@ -60,6 +65,11 @@ private fun BleHeartContent() {
     val context = LocalContext.current
     val adapter = remember { (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter }
     val enabled = rememberLive { adapter.isEnabled }
+    val locationManager = remember { context.getSystemService(Context.LOCATION_SERVICE) as LocationManager? }
+    // Before Android 12, Bluetooth scans find nothing unless location is switched on.
+    val locationOn = rememberLive {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || locationManager == null || LocationManagerCompat.isLocationEnabled(locationManager)
+    }
     var found by remember { mutableStateOf(emptyList<BluetoothDevice>()) }
     var scanning by remember { mutableStateOf(false) }
     var gatt by remember { mutableStateOf<BluetoothGatt?>(null) }
@@ -74,8 +84,8 @@ private fun BleHeartContent() {
             override fun onScanFailed(errorCode: Int) { status = "Scan failed ($errorCode)"; scanning = false }
         }
     }
-    DisposableEffect(scanning, enabled) {
-        val scanner = if (enabled) adapter.bluetoothLeScanner else null
+    DisposableEffect(scanning, enabled, locationOn) {
+        val scanner = if (enabled && locationOn) adapter.bluetoothLeScanner else null
         if (scanning && scanner != null) {
             val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(HEART_RATE_SERVICE)).build()
             runCatching { scanner.startScan(listOf(filter), ScanSettings.Builder().build(), scanCallback) }
@@ -136,7 +146,10 @@ private fun BleHeartContent() {
         if (!enabled) { Note("Bluetooth is off. Turn it on to connect."); return@ScreenColumn }
         Note("Works with Bluetooth chest straps and watches that broadcast heart rate (Polar, Garmin \"broadcast HR\", Wahoo, many fitness bands). Wear OS watches usually don't broadcast it.")
         val connected = gatt
-        if (connected == null) {
+        if (connected == null && !locationOn) {
+            Note("Location must be switched on to find sensors on this Android version.")
+            OutlinedButton(onClick = { context.openSettings(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }) { Text("Open location settings") }
+        } else if (connected == null) {
             Button(onClick = { found = emptyList(); scanning = !scanning }) { Text(if (scanning) "Stop search" else "Search") }
             SectionTitle("Heart rate sensors (${found.size})")
             found.forEach { device ->

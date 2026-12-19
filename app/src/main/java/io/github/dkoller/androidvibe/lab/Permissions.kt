@@ -25,8 +25,11 @@ class PermissionState(val granted: Boolean, val ask: () -> Unit, val askOnOpen: 
 private fun Context.isGranted(permission: String) =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-/** Whether a permission dialog result is a real "no"; closing the dialog without answering gives an empty result. */
-internal fun deniedByUser(results: Map<String, Boolean>): Boolean = results.values.any { !it }
+/**
+ * Whether a dialog result is a real "no". Closing the dialog without answering also reports "not granted",
+ * but only a real denial makes Android offer a rationale ([anyRationale]) afterwards.
+ */
+internal fun deniedByUser(granted: Boolean, anyRationale: Boolean): Boolean = !granted && anyRationale
 
 /**
  * Requests [permissions]; counts as granted when all of [grantedWhen] are (or any one, if [anyOf]).
@@ -49,7 +52,8 @@ fun rememberPermissionState(
     val key = remember(permissions) { "denied:" + permissions.sorted().joinToString(",") }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         granted = check()
-        if (!granted && deniedByUser(it)) prefs.edit().putBoolean(key, true).apply()
+        val anyRationale = permissions.any { context.findActivity().shouldShowRequestPermissionRationale(it) }
+        if (deniedByUser(granted, anyRationale)) prefs.edit().putBoolean(key, true).apply()
         onResult()
     }
     LifecycleResumeEffect(Unit) {

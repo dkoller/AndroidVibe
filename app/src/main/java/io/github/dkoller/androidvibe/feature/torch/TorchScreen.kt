@@ -23,12 +23,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.SectionTitle
+import io.github.dkoller.androidvibe.lab.findActivity
 
 private fun Context.vibrator(): Vibrator =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -60,19 +62,27 @@ fun TorchScreen() {
         } else 1
     }
     var torchOn by remember { mutableStateOf(false) }
+    // Survives rotation, so only a torch this screen switched on is switched off when leaving.
+    var turnedOnHere by rememberSaveable { mutableStateOf(false) }
     var strength by remember { mutableFloatStateOf(maxStrength.toFloat()) }
     var error by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(flashId) {
         val callback = object : CameraManager.TorchCallback() {
             override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-                if (cameraId == flashId) torchOn = enabled
+                if (cameraId == flashId) {
+                    torchOn = enabled
+                    if (!enabled) turnedOnHere = false
+                }
             }
         }
         cameras.registerTorchCallback(callback, Handler(Looper.getMainLooper()))
         onDispose {
             cameras.unregisterTorchCallback(callback)
-            if (flashId != null && torchOn) runCatching { cameras.setTorchMode(flashId, false) } // never leave it on
+            // Leaving the screen turns off our torch; rotating keeps it on.
+            if (flashId != null && torchOn && turnedOnHere && !context.findActivity().isChangingConfigurations) {
+                runCatching { cameras.setTorchMode(flashId, false) }
+            }
         }
     }
 
@@ -84,6 +94,7 @@ fun TorchScreen() {
             } else {
                 cameras.setTorchMode(id, on)
             }
+            turnedOnHere = on
             null
         } catch (e: CameraAccessException) {
             "Flashlight busy (camera in use?)"

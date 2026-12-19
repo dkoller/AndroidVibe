@@ -7,12 +7,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.net.wifi.WifiManager
 import android.net.wifi.WpsInfo
 import android.net.wifi.p2p.WifiP2pConfig
 import android.net.wifi.p2p.WifiP2pDevice
 import android.net.wifi.p2p.WifiP2pManager
 import android.os.Build
 import android.os.Looper
+import android.provider.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -26,10 +29,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.RequirePermissions
 import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.SectionTitle
+import io.github.dkoller.androidvibe.lab.openSettings
+import io.github.dkoller.androidvibe.lab.rememberLive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -76,6 +82,13 @@ private fun WifiDirectContent() {
     var socketJob by remember { mutableStateOf<Job?>(null) }
     val openSockets = remember { mutableListOf<java.io.Closeable>() }
     var formedGroup by remember { mutableStateOf(false) }
+    val wifi = remember { context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager? }
+    val locationManager = remember { context.getSystemService(Context.LOCATION_SERVICE) as LocationManager? }
+    val wifiOn = rememberLive { wifi?.isWifiEnabled != false }
+    // Before Android 13, finding peers needs location switched on, not only the permission.
+    val locationOn = rememberLive {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU || locationManager == null || LocationManagerCompat.isLocationEnabled(locationManager)
+    }
     val mine = "Hello from ${Build.MANUFACTURER} ${Build.MODEL} 👋"
 
     if (manager == null || channel == null) {
@@ -141,7 +154,7 @@ private fun WifiDirectContent() {
                 status = when (reason) {
                     WifiP2pManager.P2P_UNSUPPORTED -> "Wi-Fi Direct not supported"
                     WifiP2pManager.BUSY -> "Busy, try again"
-                    else -> "Failed (is Wi-Fi on?)"
+                    else -> "Failed, try again"
                 }
             }
         }
@@ -149,7 +162,14 @@ private fun WifiDirectContent() {
 
     ScreenColumn {
         Note("Needs AndroidVibe on two phones, both on this screen with Wi-Fi on. Tap Search on both, then tap the other phone on one of them and accept the prompt. They swap a hello message directly, without a router or internet.")
-        Button(onClick = { manager.discoverPeers(channel, listener("Searching… keep this screen open")) }) { Text("Search") }
+        when {
+            !wifiOn -> Note("Wi-Fi is off. Turn it on to find nearby phones.")
+            !locationOn -> {
+                Note("Location must be switched on to find nearby phones on this Android version.")
+                OutlinedButton(onClick = { context.openSettings(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }) { Text("Open location settings") }
+            }
+            else -> Button(onClick = { manager.discoverPeers(channel, listener("Searching… keep this screen open")) }) { Text("Search") }
+        }
         status?.let { Note(it) }
         SectionTitle("Nearby (${peers.size})")
         peers.forEach { p ->

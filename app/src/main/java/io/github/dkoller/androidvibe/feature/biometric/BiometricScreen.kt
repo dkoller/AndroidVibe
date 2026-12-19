@@ -9,12 +9,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.ValueRow
@@ -35,31 +38,40 @@ private fun statusText(code: Int) = when (code) {
 @Composable
 fun BiometricScreen() {
     val activity = LocalContext.current.findActivity() as FragmentActivity
-    val status = remember { BiometricManager.from(activity).canAuthenticate(allowed) }
-    var result by remember { mutableStateOf<String?>(null) }
+    var status by remember { mutableIntStateOf(BiometricManager.from(activity).canAuthenticate(allowed)) }
+    var result by rememberSaveable { mutableStateOf<String?>(null) }
+    // Back from settings (e.g. after adding a fingerprint): read the status again.
+    LifecycleResumeEffect(activity) {
+        status = BiometricManager.from(activity).canAuthenticate(allowed)
+        onPauseOrDispose { }
+    }
+    // Created with the screen, not on tap: after rotation the new prompt object picks up the
+    // still-open prompt, so its result reaches this screen.
+    val prompt = remember(activity) {
+        BiometricPrompt(
+            activity,
+            ContextCompat.getMainExecutor(activity),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) {
+                    result = when (r.authenticationType) {
+                        BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC -> "✅ It's you (fingerprint/face)"
+                        BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL -> "✅ It's you (screen lock)"
+                        else -> "✅ It's you"
+                    }
+                }
+                override fun onAuthenticationError(code: Int, message: CharSequence) {
+                    result = "Stopped: $message"
+                }
+                override fun onAuthenticationFailed() {
+                    result = "Not recognized, try again"
+                }
+            },
+        )
+    }
 
     ScreenColumn {
         ValueRow("Status", statusText(status))
         Button(onClick = {
-            val prompt = BiometricPrompt(
-                activity,
-                ContextCompat.getMainExecutor(activity),
-                object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) {
-                        result = when (r.authenticationType) {
-                            BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC -> "✅ It's you (fingerprint/face)"
-                            BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL -> "✅ It's you (screen lock)"
-                            else -> "✅ It's you"
-                        }
-                    }
-                    override fun onAuthenticationError(code: Int, message: CharSequence) {
-                        result = "Stopped: $message"
-                    }
-                    override fun onAuthenticationFailed() {
-                        result = "Not recognized, try again"
-                    }
-                },
-            )
             val info = BiometricPrompt.PromptInfo.Builder()
                 .setTitle("AndroidVibe")
                 .setSubtitle("Confirm it's you")

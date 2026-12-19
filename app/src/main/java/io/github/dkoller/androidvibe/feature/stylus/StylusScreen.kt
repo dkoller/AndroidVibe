@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInteropFilter
@@ -26,7 +27,12 @@ import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.ValueRow
 import java.util.Locale
 
-private class Dot(val at: Offset, val width: Float, val newStroke: Boolean)
+private class Segment(val from: Offset, val to: Offset, val width: Float)
+
+// Drawing redraws every segment, so keep only the newest ones to stay fast.
+private const val MAX_SEGMENTS = 5_000
+
+private fun strokeWidth(pressure: Float) = 4f + pressure * 24f
 
 private fun toolName(tool: Int) = when (tool) {
     MotionEvent.TOOL_TYPE_FINGER -> "finger"
@@ -39,7 +45,8 @@ private fun toolName(tool: Int) = when (tool) {
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun StylusScreen() {
-    val dots = remember { mutableStateListOf<Dot>() }
+    val segments = remember { mutableStateListOf<Segment>() }
+    val last = remember { mutableMapOf<Int, Offset>() } // pointer id → where its stroke is now
     var info by remember { mutableStateOf("Draw below with a finger or a pen.") }
     val ink = MaterialTheme.colorScheme.primary
 
@@ -49,6 +56,7 @@ fun StylusScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(420.dp)
+                .clipToBounds()
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .pointerInteropFilter { e ->
                     val tool = e.getToolType(0)
@@ -61,23 +69,34 @@ fun StylusScreen() {
                         if (e.buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY != 0) " · pen button" else "",
                     )
                     when (e.actionMasked) {
-                        MotionEvent.ACTION_DOWN -> dots += Dot(Offset(e.x, e.y), 4f + pressure * 24f, true)
-                        MotionEvent.ACTION_MOVE -> {
-                            for (h in 0 until e.historySize) {
-                                dots += Dot(Offset(e.getHistoricalX(h), e.getHistoricalY(h)), 4f + e.getHistoricalPressure(h) * 24f, false)
-                            }
-                            dots += Dot(Offset(e.x, e.y), 4f + pressure * 24f, false)
+                        MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                            val i = e.actionIndex
+                            last[e.getPointerId(i)] = Offset(e.getX(i), e.getY(i))
                         }
+                        MotionEvent.ACTION_MOVE -> {
+                            // Each finger or pen continues its own stroke.
+                            fun lineTo(id: Int, to: Offset, p: Float) {
+                                last[id]?.let { segments += Segment(it, to, strokeWidth(p)) }
+                                last[id] = to
+                            }
+                            for (i in 0 until e.pointerCount) {
+                                val id = e.getPointerId(i)
+                                for (h in 0 until e.historySize) {
+                                    lineTo(id, Offset(e.getHistoricalX(i, h), e.getHistoricalY(i, h)), e.getHistoricalPressure(i, h))
+                                }
+                                lineTo(id, Offset(e.getX(i), e.getY(i)), e.getPressure(i))
+                            }
+                            if (segments.size > MAX_SEGMENTS) segments.removeRange(0, segments.size - MAX_SEGMENTS)
+                        }
+                        MotionEvent.ACTION_POINTER_UP -> last.remove(e.getPointerId(e.actionIndex))
+                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> last.clear()
                     }
                     true
                 },
         ) {
-            for (i in 1 until dots.size) {
-                val d = dots[i]
-                if (!d.newStroke) drawLine(ink, dots[i - 1].at, d.at, d.width, StrokeCap.Round)
-            }
+            segments.forEach { drawLine(ink, it.from, it.to, it.width, StrokeCap.Round) }
         }
-        ValueRow("Points", dots.size.toString())
-        OutlinedButton(onClick = { dots.clear() }) { Text("Clear") }
+        ValueRow("Line pieces", segments.size.toString())
+        OutlinedButton(onClick = { segments.clear() }) { Text("Clear") }
     }
 }

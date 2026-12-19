@@ -44,8 +44,10 @@ fun GamepadScreen() {
     var pressed by remember { mutableStateOf(emptySet<String>()) }
     var axes by remember { mutableStateOf(emptyMap<Int, Float>()) }
 
-    LifecycleStartEffect(Unit) {
-        InputEvents.captureKeys = true
+    // Volume and other phone keys work normally until a controller is connected.
+    val hasController = controllers.isNotEmpty()
+    LifecycleStartEffect(hasController) {
+        InputEvents.captureKeys = hasController
         onStopOrDispose { InputEvents.captureKeys = false }
     }
     LaunchedEffect(Unit) {

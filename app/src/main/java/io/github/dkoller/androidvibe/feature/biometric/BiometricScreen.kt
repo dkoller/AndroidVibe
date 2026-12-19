@@ -41,7 +41,7 @@ fun BiometricScreen() {
     var status by remember { mutableIntStateOf(BiometricManager.from(activity).canAuthenticate(allowed)) }
     var result by rememberSaveable { mutableStateOf<String?>(null) }
     // Back from settings (e.g. after adding a fingerprint): read the status again.
-    LifecycleResumeEffect(activity) {
+    LifecycleResumeEffect(Unit) {
         status = BiometricManager.from(activity).canAuthenticate(allowed)
         onPauseOrDispose { }
     }

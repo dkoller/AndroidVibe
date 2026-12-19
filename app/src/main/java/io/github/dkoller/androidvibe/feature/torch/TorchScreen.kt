@@ -80,7 +80,7 @@ fun TorchScreen() {
         onDispose {
             cameras.unregisterTorchCallback(callback)
             // Leaving the screen turns off our torch; rotating keeps it on.
-            if (flashId != null && torchOn && turnedOnHere && !context.findActivity().isChangingConfigurations) {
+            if (flashId != null && turnedOnHere && !context.findActivity().isChangingConfigurations) {
                 runCatching { cameras.setTorchMode(flashId, false) }
             }
         }

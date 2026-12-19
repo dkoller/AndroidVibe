@@ -25,6 +25,9 @@ class PermissionState(val granted: Boolean, val ask: () -> Unit, val askOnOpen: 
 private fun Context.isGranted(permission: String) =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
+/** Whether a permission dialog result is a real "no" (old behaviour: any result that isn't a grant). */
+internal fun deniedByUser(results: Map<String, Boolean>): Boolean = true
+
 /**
  * Requests [permissions]; counts as granted when all of [grantedWhen] are (or any one, if [anyOf]).
  * Android 12+ ignores a precise-location request unless approximate is requested with it, hence [grantedWhen]. [PermissionState.ask] shows Android's dialog,
@@ -46,7 +49,7 @@ fun rememberPermissionState(
     val key = remember(permissions) { "denied:" + permissions.sorted().joinToString(",") }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         granted = check()
-        if (!granted) prefs.edit().putBoolean(key, true).apply()
+        if (!granted && deniedByUser(it)) prefs.edit().putBoolean(key, true).apply()
         onResult()
     }
     LifecycleResumeEffect(Unit) {

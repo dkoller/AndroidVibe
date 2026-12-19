@@ -33,6 +33,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.coroutines.cancellation.CancellationException
 
 private val PERMISSIONS = setOf(
     HealthPermission.getReadPermission(StepsRecord::class),
@@ -65,6 +66,7 @@ fun HealthScreen() {
     val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { refresh++ }
 
     LaunchedEffect(refresh) {
+        error = null
         runCatching {
             val g = client.permissionController.getGrantedPermissions()
             granted = g
@@ -84,7 +86,10 @@ fun HealthScreen() {
                     .records.firstOrNull()?.let { formatDuration(Duration.between(it.startTime, it.endTime).toMillis()) }
             } else null
             data = HealthData(stepsToday, steps7, heart, sleep)
-        }.onFailure { error = it.message }
+        }.onFailure {
+            if (it is CancellationException) throw it // leaving the screen is not an error
+            error = it.message ?: "Couldn't read Health Connect"
+        }
     }
 
     ScreenColumn {

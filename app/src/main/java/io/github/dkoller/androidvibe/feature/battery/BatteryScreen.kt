@@ -8,7 +8,6 @@ import android.os.BatteryManager
 import android.os.PowerManager
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,7 +19,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import io.github.dkoller.androidvibe.lab.ScreenColumn
 import io.github.dkoller.androidvibe.lab.ValueRow
-import kotlinx.coroutines.delay
+import io.github.dkoller.androidvibe.lab.rememberLive
 
 private fun pluggedText(plugged: Int) = when (plugged) {
     BatteryManager.BATTERY_PLUGGED_AC -> "charger"
@@ -43,8 +42,11 @@ private fun healthText(health: Int) = when (health) {
 fun BatteryScreen() {
     val context = LocalContext.current
     var battery by remember { mutableStateOf<Intent?>(null) }
-    var currentMa by remember { mutableStateOf<Int?>(null) }
     val manager = remember { context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager }
+    // Read only while the screen is visible.
+    val currentMa = rememberLive {
+        manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW).let { if (it == Int.MIN_VALUE) null else it / 1000 }
+    }
     val power = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
 
     LifecycleStartEffect(Unit) {
@@ -56,13 +58,6 @@ fun BatteryScreen() {
             context, receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         onStopOrDispose { context.unregisterReceiver(receiver) }
-    }
-    LaunchedEffect(Unit) {
-        while (true) {
-            val microAmps = manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
-            currentMa = if (microAmps == Int.MIN_VALUE) null else microAmps / 1000
-            delay(2_000)
-        }
     }
 
     val b = battery

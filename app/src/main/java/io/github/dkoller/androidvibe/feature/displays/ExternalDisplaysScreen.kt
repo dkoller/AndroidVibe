@@ -59,6 +59,8 @@ fun ExternalDisplaysScreen() {
         }
     }
     val displays = remember(version) { manager.displays.toList() }
+    // Only these can show a Presentation; others (e.g. virtual displays of other apps) are just listed.
+    val presentationIds = remember(version) { manager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).map { it.displayId }.toSet() }
 
     ScreenColumn {
         Note("Connect a TV or monitor with a USB-C to HDMI cable (phone must support video out), or cast the screen. New displays appear here.")
@@ -66,10 +68,16 @@ fun ExternalDisplaysScreen() {
         displays.forEach { d ->
             val mode = d.mode
             Text("${d.name}${if (d.displayId == Display.DEFAULT_DISPLAY) " (this screen)" else ""}\n${mode.physicalWidth} × ${mode.physicalHeight} · ${mode.refreshRate.toInt()} Hz")
-            if (d.displayId != Display.DEFAULT_DISPLAY) {
+            if (d.displayId in presentationIds) {
                 OutlinedButton(onClick = {
                     shown?.dismiss()
-                    shown = runCatching { HelloPresentation(activity, d).also { it.show() } }.getOrNull()
+                    shown = runCatching {
+                        HelloPresentation(activity, d).also { p ->
+                            // Android dismisses it when the display is unplugged; forget it then too.
+                            p.setOnDismissListener { if (shown === p) shown = null }
+                            p.show()
+                        }
+                    }.getOrNull()
                 }) { Text("Show a greeting there") }
             }
         }

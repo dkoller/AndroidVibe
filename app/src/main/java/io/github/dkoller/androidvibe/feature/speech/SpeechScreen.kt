@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleStartEffect
 import io.github.dkoller.androidvibe.lab.Note
 import io.github.dkoller.androidvibe.lab.RequirePermissions
 import io.github.dkoller.androidvibe.lab.ScreenColumn
@@ -69,6 +70,16 @@ private fun SpeechContent() {
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
         })
         onDispose { recognizer.destroy() }
+    }
+    // Switching apps mid-sentence stops the microphone.
+    LifecycleStartEffect(recognizer) {
+        onStopOrDispose {
+            if (listening) {
+                recognizer.cancel()
+                listening = false
+                status = "Stopped because you left the app. Tap Listen to try again."
+            }
+        }
     }
 
     ScreenColumn {

@@ -25,8 +25,8 @@ class PermissionState(val granted: Boolean, val ask: () -> Unit, val askOnOpen: 
 private fun Context.isGranted(permission: String) =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-/** Whether a permission dialog result is a real "no" (old behaviour: any result that isn't a grant). */
-internal fun deniedByUser(results: Map<String, Boolean>): Boolean = true
+/** Whether a permission dialog result is a real "no"; closing the dialog without answering gives an empty result. */
+internal fun deniedByUser(results: Map<String, Boolean>): Boolean = results.values.any { !it }
 
 /**
  * Requests [permissions]; counts as granted when all of [grantedWhen] are (or any one, if [anyOf]).
